@@ -91,6 +91,7 @@ mod v20hub;
 mod bingo;
 mod match3;
 mod mines;
+mod breakout;
 mod v21hub;
 
 #[cfg(test)]
