@@ -41,14 +41,6 @@ pub static ROAST_ZERO: [&str; 5] = [
     "oopsie. the calculator needs a nap.",
 ];
 
-/// Generic error roasts (any other failed op).
-pub static ROAST: [&str; 4] = [
-    "that math? spicy. and wrong.",
-    "the banana gods reject that answer.",
-    "error! did you even chew before typing?",
-    "nope. the peel says try again.",
-];
-
 pub struct Talkback {
     pub enabled: bool,
     /// The most recent line spoken (for the UI / hysteresis).
@@ -115,15 +107,6 @@ impl Talkback {
         let line = self.pick(&ROAST_ZERO);
         self.note(line)
     }
-
-    /// Any other failure. Always roasts.
-    pub fn on_error(&mut self) -> Option<&'static str> {
-        if !self.enabled {
-            return None;
-        }
-        let line = self.pick(&ROAST);
-        self.note(line)
-    }
 }
 
 #[cfg(test)]
@@ -136,7 +119,6 @@ mod tests {
         t.enabled = false;
         assert!(t.on_result(5.0, 1).is_none());
         assert!(t.on_div_zero().is_none());
-        assert!(t.on_error().is_none());
     }
 
     #[test]
@@ -172,7 +154,6 @@ mod tests {
     fn errors_always_roast() {
         let mut t = Talkback::default();
         assert!(t.on_div_zero().is_some());
-        assert!(t.on_error().is_some());
         assert!(!t.last.is_empty());
     }
 
