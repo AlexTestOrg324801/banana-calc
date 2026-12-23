@@ -2,6 +2,13 @@
 
 All the delightful nonsense, versioned.
 
+## v20.0.0 — "Rise and Peel" (2026-12-23)
+- 📅 **Daily Banana Challenge** — a fresh 📅 **Daily** tab in the ✨ hub. Every day, three challenges are drawn deterministically from the date (do 25 calcs, peel 6 bananas, land a stack run of 8, win 2 memory matches, cash 6 casino wins…), each with a small/medium/big goal tier. Progress counts automatically as you use the app — including your casino wins today, measured against a day-start baseline. Claim each finished challenge for coins + XP; claim on consecutive days and your **streak** grows, paying +2 extra coins per day (capped at +20). Boards roll over cleanly at midnight; missed days break the streak. Pure logic in `challenge.rs` (11 tests), UI in `v20hub.rs`.
+- ⚡ **New mini-game: Banana Blitz** — a fresh ⚡ **Blitz** tab. A 30-second math sprint: questions ramp from single digits to 4-digit division as the clock runs down, and you answer on the tab's own 3×4 pad (⌫ and ✓ included). Streaks multiply your score (+2 per consecutive correct), wrong answers cost 2 seconds and break the streak. Beat your personal best and it pays **+6 coins**; every run counts. Pure logic in `blitz.rs` (14 tests), rendering + payout in `v20hub.rs`.
+- 🪙 **Economy pass** — v20 reward constants centralized in `economy.rs` (`BLITZ_NEW_BEST_COINS`), with balance tests: a full day of challenges stays under a sane ceiling, and the Blitz bonus stays modest next to it. Challenge coin/XP tiers live with their kinds.
+- 💾 Save-safe: challenge board + Blitz stats persist via `serde(default)` with atomic writes + backups, so old saves stay valid. New demo hooks: `board`, `blitz`.
+- 🧪 517 tests green (27 new).
+
 ## v19.0.2 — "The Quiet Peel" (2026-12-23)
 - 🧹 **Cleanup** — removed the unused `Talkback::on_error` method and its unused line pool. The build no longer warns that the method is never used; the app only ever roasts divide-by-zero (via `on_div_zero`), so those generic error lines were never spoken. No behavior change.
 - 🧪 490 tests green.

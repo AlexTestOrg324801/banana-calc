@@ -421,30 +421,33 @@ impl eframe::App for BananaCalc {
                             board.today.match_wins = 1;
                             board.streak = 2;
                             board.best_streak = 5;
+                            board.total_claimed = 2;
                             board.last_claim_day =
                                 crate::challenge::yesterday_str(&today);
-                            // Guarantee challenge 0 is complete + claimable.
-                            let (kind, goal) =
-                                (board.challenges[0].kind, board.challenges[0].goal);
-                            match kind {
-                                crate::challenge::Kind::Calcs => {
-                                    board.today.calcs = goal;
-                                }
-                                crate::challenge::Kind::Peels => {
-                                    board.today.peels = goal;
-                                }
-                                crate::challenge::Kind::StackRun => {
-                                    board.today.stack_best = goal;
-                                }
-                                crate::challenge::Kind::MatchWin => {
-                                    board.today.match_wins = goal;
-                                }
-                                crate::challenge::Kind::CasinoWins => {
-                                    self.casino.wins =
-                                        board.today.casino_baseline + goal;
+                            // Guarantee challenges 0 and 2 are complete;
+                            // challenge 2 also shows the claimed state.
+                            for i in [0usize, 2] {
+                                let (kind, goal) =
+                                    (board.challenges[i].kind, board.challenges[i].goal);
+                                match kind {
+                                    crate::challenge::Kind::Calcs => {
+                                        board.today.calcs = goal;
+                                    }
+                                    crate::challenge::Kind::Peels => {
+                                        board.today.peels = goal;
+                                    }
+                                    crate::challenge::Kind::StackRun => {
+                                        board.today.stack_best = goal;
+                                    }
+                                    crate::challenge::Kind::MatchWin => {
+                                        board.today.match_wins = goal;
+                                    }
+                                    crate::challenge::Kind::CasinoWins => {
+                                        self.casino.wins =
+                                            board.today.casino_baseline + goal;
+                                    }
                                 }
                             }
-                            // And one already-claimed card for the full spread.
                             board.challenges[2].claimed = true;
                             self.challenge = board;
                         }

@@ -259,12 +259,12 @@ pub fn tab_blitz(ui: &mut egui::Ui, c: &mut BananaCalc) {
                 );
             });
         });
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // The question, big and centered (reserve the space, then paint).
         let qrect = ui
             .allocate_exact_size(
-                egui::vec2(ui.available_width(), 56.0),
+                egui::vec2(ui.available_width(), 52.0),
                 egui::Sense::hover(),
             )
             .0;
@@ -277,7 +277,7 @@ pub fn tab_blitz(ui: &mut egui::Ui, c: &mut BananaCalc) {
             egui::FontId::proportional(26.0),
             CREAM,
         );
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // Typed answer so far.
         ui.horizontal(|ui| {
@@ -366,7 +366,7 @@ pub fn tab_blitz(ui: &mut egui::Ui, c: &mut BananaCalc) {
             });
         ui.add_space(6.0);
         ui.label(
-            RichText::new("Wrong answer: -2 seconds, streak reset. Difficulty ramps as the clock runs down.")
+            RichText::new("Wrong: -2s, streak reset. Difficulty ramps up.")
                 .size(10.5)
                 .color(DIM),
         );
