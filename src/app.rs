@@ -290,6 +290,9 @@ pub struct BananaCalc {
     pub history: crate::timemachine::History,
     /// v10: custom themes forged by the player (theme_idx 6+ maps here).
     pub custom_themes: Vec<crate::forge::CustomTheme>,
+    /// v23: which coin-shop themes are owned (index-aligned with
+    /// `theme::shop_themes()`); old saves default to none owned.
+    pub shop_themes: Vec<bool>,
     /// v10: the Theme Forge editing buffer.
     pub forge_edit: Option<crate::forge::CustomTheme>,
     /// v10: Peely 2048 game state.
@@ -487,6 +490,7 @@ impl Default for BananaCalc {
             league: crate::league::League::default(),
             history: crate::timemachine::History::default(),
             custom_themes: Vec::new(),
+            shop_themes: Vec::new(),
             forge_edit: None,
             game2048: crate::game2048::Game2048::default(),
             last_expr: String::new(),
@@ -823,6 +827,25 @@ impl BananaCalc {
             self.sync_evolution_boops();
             self.save_save();
         }
+    }
+
+    /// v23: buy (or re-equip) a coin-shop theme. Returns true when the
+    /// theme became active. Deducts coins on first purchase only.
+    pub fn buy_shop_theme(&mut self, i: usize) -> bool {
+        let price = crate::theme::shop_theme_price(i);
+        let owned = self.shop_themes.get(i).copied().unwrap_or(false);
+        if !owned {
+            if !self.wallet.spend(price) {
+                self.coin_msg = Some(format!("not enough coins for {}", crate::theme::shop_themes().get(i).map(|t| t.name).unwrap_or("theme")));
+                return false;
+            }
+            if let Some(slot) = self.shop_themes.get_mut(i) {
+                *slot = true;
+            }
+        }
+        self.theme_idx = crate::theme::SHOP_THEME_BASE + i;
+        self.maybe_save();
+        true
     }
 
     /// v10: sync Peely Evolution boop XP from the desktop-pet sync file. The
@@ -1195,6 +1218,9 @@ pub struct SaveFile {
     /// v10: custom themes; old saves default to none.
     #[serde(default)]
     pub custom_themes: Vec<crate::forge::CustomTheme>,
+    /// v23: owned coin-shop themes; old saves default to none owned.
+    #[serde(default)]
+    pub shop_themes: Vec<bool>,
     /// v10: Peely 2048 state; old saves default to a fresh board.
     #[serde(default)]
     pub game2048: crate::game2048::Game2048,
@@ -1323,8 +1349,20 @@ impl BananaCalc {
         }
         // v10: custom themes load BEFORE the theme guard (idx 6+ maps here).
         self.custom_themes = sf.custom_themes;
+        // v23: shop themes load BEFORE the theme guard too (idx 100+).
+        self.shop_themes = sf.shop_themes;
         if sf.theme_idx < 6 || sf.theme_idx < 6 + self.custom_themes.len() {
             self.theme_idx = sf.theme_idx;
+        } else if sf.theme_idx >= crate::theme::SHOP_THEME_BASE {
+            // Only allow a shop theme if it was actually bought.
+            let owned = self
+                .shop_themes
+                .get(sf.theme_idx - crate::theme::SHOP_THEME_BASE)
+                .copied()
+                .unwrap_or(false);
+            if owned {
+                self.theme_idx = sf.theme_idx;
+            }
         }
         self.orchestra = sf.orchestra;
         self.records = sf.records;
@@ -1434,6 +1472,7 @@ impl BananaCalc {
             league: self.league.clone(),
             history: self.history.clone(),
             custom_themes: self.custom_themes.clone(),
+            shop_themes: self.shop_themes.clone(),
             game2048: self.game2048.clone(),
             last_expr: self.last_expr.clone(),
             wallet: self.wallet.clone(),

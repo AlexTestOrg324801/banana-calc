@@ -148,6 +148,63 @@ pub fn themes() -> Vec<Theme> {
     vec![CLASSIC, MIDNIGHT, UNRIPE, FROZEN, GOLDEN]
 }
 
+/// v23: coin-purchasable themes live at indices SHOP_THEME_BASE + i so they
+/// can never collide with achievement themes (0-4), DISCO (5), or custom
+/// forged themes (6+). Ownership is tracked in the save file.
+pub const SHOP_THEME_BASE: usize = 100;
+
+const NEON_JUNGLE: Theme = Theme {
+    name: "Neon Jungle",
+    panel: Color32::from_rgb(10, 34, 26),
+    ripe: Color32::from_rgb(16, 52, 38),
+    banana: Color32::from_rgb(57, 255, 136),
+    banana_dark: Color32::from_rgb(30, 200, 105),
+    text: Color32::from_rgb(220, 255, 235),
+    text_dim: Color32::from_rgb(120, 200, 160),
+    cream: Color32::from_rgb(18, 46, 34),
+    display_bg: Color32::from_rgb(4, 20, 14),
+    tip: Color32::from_rgb(0, 255, 213),
+    key_fill: Color32::from_rgb(14, 42, 30),
+    key_text: Color32::from_rgb(220, 255, 235),
+    op_fill: Color32::from_rgb(0, 255, 213),
+    op_text: Color32::from_rgb(4, 20, 14),
+    eq_fill: Color32::from_rgb(57, 255, 136),
+    eq_text: Color32::from_rgb(4, 20, 14),
+};
+
+const PAPER_PEEL: Theme = Theme {
+    name: "Paper Peel",
+    panel: Color32::from_rgb(245, 240, 228),
+    ripe: Color32::from_rgb(228, 218, 196),
+    banana: Color32::from_rgb(255, 214, 10),
+    banana_dark: Color32::from_rgb(230, 185, 20),
+    text: Color32::from_rgb(45, 42, 38),
+    text_dim: Color32::from_rgb(120, 112, 100),
+    cream: Color32::from_rgb(252, 250, 244),
+    display_bg: Color32::from_rgb(250, 247, 238),
+    tip: Color32::from_rgb(200, 60, 50),
+    key_fill: Color32::from_rgb(252, 250, 244),
+    key_text: Color32::from_rgb(45, 42, 38),
+    op_fill: Color32::from_rgb(45, 42, 38),
+    op_text: Color32::from_rgb(252, 250, 244),
+    eq_fill: Color32::from_rgb(200, 60, 50),
+    eq_text: Color32::from_rgb(252, 250, 244),
+};
+
+/// v23: the coin shop's theme lineup, in display order.
+pub fn shop_themes() -> Vec<Theme> {
+    vec![NEON_JUNGLE, PAPER_PEEL]
+}
+
+/// Price of shop theme `i` (coins). First one is the cheap entry point.
+pub fn shop_theme_price(i: usize) -> i64 {
+    match i {
+        0 => 150,
+        1 => 100,
+        _ => 999,
+    }
+}
+
 /// Which stats gate each theme (index-aligned with `themes()`).
 /// `None` = always available.
 pub fn theme_gates() -> Vec<Option<fn(&Stats) -> bool>> {
@@ -173,7 +230,17 @@ pub fn theme_for(idx: usize, now: std::time::Instant, start: std::time::Instant)
     let base = themes();
     let mut th = match base.get(idx) {
         Some(t) => *t,
-        None => CLASSIC,
+        None => {
+            // v23: coin-shop themes live at SHOP_THEME_BASE + i.
+            if idx >= SHOP_THEME_BASE {
+                shop_themes()
+                    .get(idx - SHOP_THEME_BASE)
+                    .copied()
+                    .unwrap_or(CLASSIC)
+            } else {
+                CLASSIC
+            }
+        }
     };
     if idx == 5 {
         let t = now.saturating_duration_since(start).as_secs_f32();

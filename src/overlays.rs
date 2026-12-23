@@ -226,6 +226,59 @@ pub fn draw_overlays(
                                             c.maybe_save();
                                         }
                                     }
+                                    // v23: coin-shop themes (buy once, equip forever).
+                                    let shop: Vec<(usize, &'static str, i64, bool, bool)> = crate::theme::shop_themes()
+                                        .iter()
+                                        .enumerate()
+                                        .map(|(i, t)| {
+                                            (
+                                                i,
+                                                t.name,
+                                                crate::theme::shop_theme_price(i),
+                                                c.shop_themes.get(i).copied().unwrap_or(false),
+                                                c.theme_idx == crate::theme::SHOP_THEME_BASE + i,
+                                            )
+                                        })
+                                        .collect();
+                                    for (i, name, price, owned, selected) in shop {
+                                        let affordable = c.wallet.can_afford(price);
+                                        let label = if selected {
+                                            format!("\u{1fa99} {} (active)", name)
+                                        } else if owned {
+                                            format!("\u{1fa99} {}", name)
+                                        } else if affordable {
+                                            format!("\u{1fa99} {} — buy {}", name, price)
+                                        } else {
+                                            format!("\u{1fa99} {} — {}", name, price)
+                                        };
+                                        let fill = if selected {
+                                            t_banana
+                                        } else if owned || affordable {
+                                            t_cream
+                                        } else {
+                                            // Dimmed when unaffordable and unowned.
+                                            egui::Color32::from_rgb(120, 116, 104)
+                                        };
+                                        let btn = egui::Button::new(
+                                            egui::RichText::new(label)
+                                                .size(13.0)
+                                                .strong()
+                                                .color(if selected { t_text } else { t_text_dim }),
+                                        )
+                                        .fill(fill)
+                                        .corner_radius(10.0)
+                                        .min_size(egui::vec2(280.0, 34.0));
+                                        let resp = ui.add(btn);
+                                        if resp.clicked() && (owned || affordable) {
+                                            c.buy_shop_theme(i);
+                                        }
+                                        if !owned && !affordable {
+                                            resp.on_hover_text(format!(
+                                                "need {} more coins",
+                                                price - c.wallet.coins
+                                            ));
+                                        }
+                                    }
                             });
                         if !open {
                             c.show_themes = false;
