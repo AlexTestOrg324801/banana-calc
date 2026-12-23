@@ -88,6 +88,7 @@ mod v19hub;
 mod challenge;
 mod blitz;
 mod v20hub;
+mod bingo;
 
 #[cfg(test)]
 mod app_tests;
