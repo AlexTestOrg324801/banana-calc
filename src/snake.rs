@@ -2,6 +2,12 @@
 // Hidden: it only surfaces when you type the Konami-ish code
 // S-N-A-K-E on the number pad (wired in app.rs). Pure grid logic;
 // the wiring layer renders + plays sounds. No audio, no file I/O.
+//
+// v23: Peel Snake goes public — a full hub tab with seeded runs,
+// a speed ramp as the snake eats, and lifetime stats (games, best
+// score, new-best flag) the wiring layer banks on death. Pure logic:
+// no clock, no I/O, no wallet here.
+use serde::{Deserialize, Serialize};
 
 /// Board width/height in cells.
 pub const W: usize = 9;
@@ -9,7 +15,7 @@ pub const H: usize = 9;
 /// Cells per snake step while the game is live.
 pub const STEP_SECS: f32 = 0.28;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Dir {
     Up,
     Down,
@@ -43,6 +49,7 @@ pub enum SnakeEvent {
     None,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Snake {
     pub active: bool,
     /// Demo/capture freeze: when true, step() is a no-op so the pose holds.
@@ -55,6 +62,13 @@ pub struct Snake {
     /// Countdown to the next step.
     pub timer: f32,
     seed: u32,
+    /// v23: lifetime stats, banked by the wiring layer via note_death().
+    #[serde(default)]
+    pub games: u32,
+    #[serde(default)]
+    pub best: Option<u32>,
+    #[serde(default)]
+    pub new_best: bool,
 }
 
 impl Default for Snake {
@@ -70,8 +84,19 @@ impl Default for Snake {
             score: 0,
             timer: 0.0,
             seed: 0x5EED_u32 | 1,
+            games: 0,
+            best: None,
+            new_best: false,
         }
     }
+}
+
+/// splitmix64 avalanche so nearby seeds produce unrelated runs.
+fn mix(seed: u64) -> u64 {
+    let mut z = seed.wrapping_add(0x9E3779B97F4A7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+    z ^ (z >> 31)
 }
 
 impl Snake {
@@ -89,6 +114,35 @@ impl Snake {
         self.food = self.random_food();
         self.active = true;
         self.frozen = false;
+    }
+
+    /// v23: start a seeded run (hub tab). Same seed -> same run.
+    pub fn new_game(&mut self, seed: u32) {
+        self.seed = mix(seed as u64) as u32;
+        self.new_best = false;
+        self.reset();
+    }
+
+    /// v23: current step cadence — ramps down (faster) as the snake eats.
+    pub fn step_secs(&self) -> f32 {
+        (STEP_SECS - self.score as f32 * 0.008).max(0.12)
+    }
+
+    /// v23: bank a finished run. The wiring layer calls this when step()
+    /// returns Died, so the hidden keypad run never touches stats.
+    pub fn note_death(&mut self) {
+        self.games += 1;
+        match self.best {
+            None => {
+                self.best = Some(self.score);
+                self.new_best = true;
+            }
+            Some(b) if self.score > b => {
+                self.best = Some(self.score);
+                self.new_best = true;
+            }
+            _ => self.new_best = false,
+        }
     }
 
     /// Quit the run (back to the calculator).
@@ -124,7 +178,7 @@ impl Snake {
             return SnakeEvent::None;
         }
         self.timer += dt;
-        if self.timer < STEP_SECS {
+        if self.timer < self.step_secs() {
             return SnakeEvent::None;
         }
         self.timer = 0.0;
@@ -333,5 +387,86 @@ mod tests {
             s.food = s.random_food();
             assert!(!s.body.contains(&s.food));
         }
+    }
+
+    #[test]
+    fn new_game_is_seeded_and_deterministic() {
+        let mut a = Snake::default();
+        let mut b = Snake::default();
+        a.new_game(20261223);
+        b.new_game(20261223);
+        assert_eq!(a.food, b.food);
+        // Eating the same food stays in lockstep.
+        a.food = a.body[0];
+        a.turn(Dir::Right);
+        let _ = a.step(a.step_secs());
+        b.food = b.body[0];
+        b.turn(Dir::Right);
+        let _ = b.step(b.step_secs());
+        assert_eq!(a.body, b.body);
+        assert_eq!(a.score, b.score);
+    }
+
+    #[test]
+    fn avalanche_keeps_nearby_seeds_unrelated() {
+        let mut seen = std::collections::HashSet::new();
+        let mut s = Snake::default();
+        for seed in 0..12u32 {
+            s.new_game(seed);
+            seen.insert(s.food);
+        }
+        // 12 seeds over an 81-cell board: a few collisions are possible in
+        // theory, but the avalanche should leave most cells distinct.
+        assert!(seen.len() >= 8, "too many food collisions: {}", seen.len());
+    }
+
+    #[test]
+    fn speed_ramps_as_the_snake_eats() {
+        let mut s = Snake::default();
+        s.new_game(7);
+        let base = s.step_secs();
+        s.score = 10;
+        assert!(s.step_secs() < base);
+        s.score = 10_000;
+        // Floor keeps the sim sane even at absurd scores.
+        assert_eq!(s.step_secs(), 0.12);
+    }
+
+    #[test]
+    fn note_death_banks_best_and_new_best() {
+        let mut s = Snake::default();
+        s.new_game(1);
+        s.score = 5;
+        s.note_death();
+        assert_eq!(s.games, 1);
+        assert_eq!(s.best, Some(5));
+        assert!(s.new_best);
+        // A worse run banks the game but not the record.
+        s.new_game(2);
+        s.score = 3;
+        s.note_death();
+        assert_eq!(s.games, 2);
+        assert_eq!(s.best, Some(5));
+        assert!(!s.new_best);
+        // A better run takes the record.
+        s.new_game(3);
+        s.score = 9;
+        s.note_death();
+        assert_eq!(s.best, Some(9));
+        assert!(s.new_best);
+    }
+
+    #[test]
+    fn snake_serde_roundtrips_stats() {
+        let mut s = Snake::default();
+        s.new_game(4);
+        s.score = 4;
+        s.note_death();
+        let json = serde_json::to_string(&s).unwrap();
+        let back: Snake = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.games, 1);
+        assert_eq!(back.best, Some(4));
+        assert!(back.new_best);
+        assert_eq!(back.food, s.food);
     }
 }
