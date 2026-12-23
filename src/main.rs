@@ -93,6 +93,7 @@ mod match3;
 mod mines;
 mod breakout;
 mod pinball;
+mod v23hub;
 mod v21hub;
 mod v22hub;
 

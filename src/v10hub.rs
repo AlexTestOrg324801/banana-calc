@@ -6,7 +6,7 @@ use crate::app::BananaCalc;
 use eframe::egui::{self, Color32, FontId, RichText};
 
 /// Tab labels (index-aligned with the tab fns below).
-const TABS: [&str; 32] = [
+const TABS: [&str; 34] = [
     "\u{1f0cf} 2048",
     "\u{23ea} Time",
     "\u{1f3a8} Forge",
@@ -39,6 +39,8 @@ const TABS: [&str; 32] = [
     "\u{1f9e9} Match3",
     "\u{1f9e8} Mines",
     "\u{1f9f1} Breakout",
+    "\u{1f579} Pinball",
+    "\u{1f40d} Snake",
 ];
 
 const BANANA: Color32 = Color32::from_rgb(255, 214, 10);
@@ -118,7 +120,9 @@ pub fn v10hub_window(ctx: &egui::Context, c: &mut BananaCalc) {
             28 => crate::v21hub::tab_bingo(ui, c),
             29 => crate::v21hub::tab_match3(ui, c),
             30 => crate::v22hub::tab_mines(ui, c),
-            _ => crate::v22hub::tab_breakout(ui, c),
+            31 => crate::v22hub::tab_breakout(ui, c),
+            32 => crate::v23hub::tab_pinball(ui, c),
+            _ => crate::v23hub::tab_snake(ui, c),
         }
     });
     if !open {

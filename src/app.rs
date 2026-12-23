@@ -111,6 +111,11 @@ pub struct BananaCalc {
     pub mines: crate::mines::Mines,
     /// v22: Banana Breakout state (hub tab 31).
     pub breakout: crate::breakout::Breakout,
+    /// v23: Banana Pinball state (hub tab 32).
+    pub pinball: crate::pinball::Pinball,
+    /// v23: true when the live Peel Snake run was started from the hub tab
+    /// (stats bank on death only for hub runs; runtime only, not saved).
+    pub snake_hub: bool,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -388,6 +393,8 @@ impl Default for BananaCalc {
             match3: crate::match3::Match3::default(),
             mines: crate::mines::Mines::default(),
             breakout: crate::breakout::Breakout::default(),
+            pinball: crate::pinball::Pinball::default(),
+            snake_hub: false,
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
@@ -1317,6 +1324,9 @@ pub struct SaveFile {
     /// v22: Banana Breakout state; old saves default to a fresh run.
     #[serde(default)]
     pub breakout: crate::breakout::Breakout,
+    /// v23: Banana Pinball state; old saves default to a fresh table.
+    #[serde(default)]
+    pub pinball: crate::pinball::Pinball,
 }
 
 pub fn save_dir() -> Option<std::path::PathBuf> {
@@ -1430,6 +1440,7 @@ impl BananaCalc {
         self.match3 = sf.match3;
         self.mines = sf.mines;
         self.breakout = sf.breakout;
+        self.pinball = sf.pinball;
         // v12: credit tycoon offline income (half rate, 8h cap), then
         // re-stamp last_seen for the next session.
         let now = std::time::SystemTime::now()
@@ -1515,6 +1526,7 @@ impl BananaCalc {
             match3: self.match3.clone(),
             mines: self.mines.clone(),
             breakout: self.breakout.clone(),
+            pinball: self.pinball.clone(),
         };
         if let Ok(txt) = serde_json::to_string(&sf) {
             // v11: rotate backups + atomic write (falls back to plain write

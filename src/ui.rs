@@ -79,6 +79,13 @@ impl eframe::App for BananaCalc {
         if crate::v22hub::breakout_tick(self, dt) {
             ctx.request_repaint();
         }
+        // v23: Banana Pinball physics while its hub tab is open.
+        if crate::v23hub::pinball_tick(self, dt) {
+            ctx.request_repaint();
+        }
+        // v23: bank a hub-run Peel Snake death (the sim itself is stepped by
+        // the v8 layer's single global stepper).
+        crate::v23hub::snake_bank(self);
         if let Some(rain) = self.rain.as_mut() {
             rain.step(dt);
             if rain.done() {
@@ -616,6 +623,64 @@ impl eframe::App for BananaCalc {
                                     break;
                                 }
                             }
+                        }
+                        // v23: Banana Pinball mid-game (hub, Pinball tab).
+                        Some("pinball") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v23hub::PINBALL_TAB;
+                            self.pinball.best = 512;
+                            self.pinball.games = 4;
+                            self.pinball.new_game(20261223);
+                            self.pinball.jackpots = 1;
+                            self.pinball.launch();
+                            // Fly the ball into the playfield, tapping the
+                            // flippers to keep it alive, until it has scored
+                            // and is bouncing mid-table. Then hold the pose.
+                            for frame in 0..400 {
+                                if self.pinball.state == crate::pinball::State::Ready {
+                                    self.pinball.launch();
+                                }
+                                if self.pinball.state != crate::pinball::State::Playing {
+                                    break;
+                                }
+                                let tap = (frame / 12) % 2 == 0;
+                                self.pinball.hold_left(tap);
+                                self.pinball.hold_right(!tap);
+                                self.pinball.tick(0.016);
+                                if self.pinball.score >= 75
+                                    && self.pinball.ball_y < 150.0
+                                    && self.pinball.ball_y > 40.0
+                                {
+                                    break;
+                                }
+                            }
+                            self.pinball.hold_left(false);
+                            self.pinball.hold_right(false);
+                        }
+                        // v23: public Peel Snake mid-run (hub, Snake tab).
+                        Some("snake") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v23hub::SNAKE_TAB;
+                            self.snake.games = 3;
+                            self.snake.best = Some(9);
+                            self.snake.new_game(20261223);
+                            // Pose a tidy mid-run S-curve for the capture and
+                            // freeze it so the pose holds while we screenshot.
+                            self.snake.body = vec![
+                                (4, 2),
+                                (3, 2),
+                                (2, 2),
+                                (2, 3),
+                                (2, 4),
+                                (3, 4),
+                                (4, 4),
+                            ];
+                            self.snake.dir = crate::snake::Dir::Right;
+                            self.snake.food = (7, 6);
+                            self.snake.score = 5;
+                            self.snake.frozen = true;
+                            self.snake_hub = false;
+                            self.snake_just_died = false;
                         }
                         // v19: high-contrast mode over the sci keypad.
                         Some("contrast") => {
@@ -1943,7 +2008,11 @@ impl eframe::App for BananaCalc {
                     crate::v8fx::garden_window(&ctx, self);
                 }
                 // v8: hidden Peel Snake (SNAKE code on the letter keys).
-                if self.snake.active || self.snake_just_died {
+                // v23: suppressed while the hub's public Snake tab is open so
+                // the run is rendered once, in the tab.
+                let on_snake_tab =
+                    self.show_v10hub && self.v10hub_tab == crate::v23hub::SNAKE_TAB;
+                if (self.snake.active || self.snake_just_died) && !on_snake_tab {
                     crate::v8fx::snake_window(&ctx, self);
                 }
                 // v8: Boss Battles arena.

@@ -117,6 +117,24 @@ pub const BREAKOUT_WIN_COINS: i64 = 20;
 /// Extra coins for a Breakout run that beats your best score (not every run).
 pub const BREAKOUT_NEW_BEST_COINS: i64 = 10;
 
+// --- v23: Banana Pinball + public Peel Snake payout constants ---
+// Same policy once more: pure modules stay wallet-free; the hub layer pays.
+
+/// Coins for finishing a Banana Pinball game (all three balls drained).
+pub const PINBALL_FINISH_COINS: i64 = 12;
+/// Extra coins per jackpot lane-set lit during a pinball game.
+pub const PINBALL_JACKPOT_COINS: i64 = 6;
+/// Extra coins for a pinball game that beats your best score (not every run).
+pub const PINBALL_NEW_BEST_COINS: i64 = 10;
+/// Coins for finishing a Peel Snake run (base pay on death).
+pub const SNAKE_RUN_COINS: i64 = 6;
+/// Extra coins per banana eaten in a Peel Snake run (capped by the test).
+pub const SNAKE_FOOD_COINS: i64 = 1;
+/// Cap on the per-food snake pay so long runs stay modest.
+pub const SNAKE_FOOD_CAP: i64 = 12;
+/// Extra coins for a snake run that beats your best score (not every run).
+pub const SNAKE_NEW_BEST_COINS: i64 = 8;
+
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -372,5 +390,25 @@ mod tests {
         // Even a perfect mines win + best bonus stays under the cap.
         assert!(MINES_WIN_COINS + MINES_NEW_BEST_COINS <= DAILY_BOARD_CAP);
         assert!(BREAKOUT_WIN_COINS + BREAKOUT_NEW_BEST_COINS <= DAILY_BOARD_CAP);
+    }
+
+    #[test]
+    fn v23_pinball_and_snake_payouts_are_modest() {
+        // Pinball: finishing pays, jackpots and new-best are kickers.
+        const DAILY_BOARD_CAP: i64 = 150;
+        assert!(PINBALL_FINISH_COINS > 0 && PINBALL_FINISH_COINS <= 20);
+        assert!(PINBALL_JACKPOT_COINS > 0 && PINBALL_JACKPOT_COINS <= 10);
+        assert!(PINBALL_NEW_BEST_COINS > 0 && PINBALL_NEW_BEST_COINS <= PINBALL_FINISH_COINS);
+        // Snake: base run pay + capped food pay + new-best kicker.
+        assert!(SNAKE_RUN_COINS > 0 && SNAKE_RUN_COINS <= 10);
+        assert!(SNAKE_FOOD_COINS > 0 && SNAKE_FOOD_COINS <= 2);
+        assert!(SNAKE_FOOD_CAP > 0 && SNAKE_FOOD_CAP <= 20);
+        assert!(SNAKE_NEW_BEST_COINS > 0 && SNAKE_NEW_BEST_COINS <= SNAKE_RUN_COINS + SNAKE_FOOD_CAP);
+        // Worst realistic day: max jackpots + best + snake everything.
+        let pinball_worst = PINBALL_FINISH_COINS + 3 * PINBALL_JACKPOT_COINS + PINBALL_NEW_BEST_COINS;
+        let snake_worst = SNAKE_RUN_COINS + SNAKE_FOOD_CAP * SNAKE_FOOD_COINS + SNAKE_NEW_BEST_COINS;
+        assert!(pinball_worst <= DAILY_BOARD_CAP);
+        assert!(snake_worst <= DAILY_BOARD_CAP);
+        assert!(pinball_worst + snake_worst <= 2 * DAILY_BOARD_CAP);
     }
 }
