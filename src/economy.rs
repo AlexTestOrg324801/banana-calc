@@ -85,6 +85,19 @@ pub fn league_reward(points: i64) -> i64 {
     }
 }
 
+// --- v20: Daily Challenge + Banana Blitz payout constants ---
+// Single source of truth for the v20 economy. Challenge coin/XP tiers live
+// with their kinds in `challenge::Kind::rewards`; these are the surrounding
+// policy numbers the wiring layer and balance tests use.
+
+/// Coins for a NEW personal best in Banana Blitz (not every run).
+pub const BLITZ_NEW_BEST_COINS: i64 = 6;
+
+/// Sanity ceiling on one day's Daily Challenge earnings: the three drawn
+/// challenges (best tiers) plus the maximum streak bonus. Balance tests
+/// keep the board under this.
+pub const DAILY_BOARD_CAP: i64 = 150;
+
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -278,5 +291,34 @@ mod tests {
         st.titles.push("Golden Peely".into());
         assert!(st.owns_title("Golden Peely"));
         assert!(!st.owns_title("Speedy Peel"));
+    }
+
+    #[test]
+    fn v20_daily_board_stays_under_cap() {
+        use crate::challenge::{Kind, STREAK_BONUS_CAP};
+        // Worst case: the three highest-paying kinds, all on max tier.
+        let all = [Kind::Calcs, Kind::Peels, Kind::StackRun, Kind::MatchWin, Kind::CasinoWins];
+        let mut tiers: Vec<i64> = all.iter().map(|k| k.rewards().0[2]).collect();
+        tiers.sort();
+        let worst_draw = tiers[2] + tiers[3] + tiers[4];
+        assert!(
+            worst_draw + STREAK_BONUS_CAP <= DAILY_BOARD_CAP,
+            "daily board can pay {} + {} > cap {}",
+            worst_draw,
+            STREAK_BONUS_CAP,
+            DAILY_BOARD_CAP
+        );
+        // And every kind's tiers ascend.
+        for k in &all {
+            let (coins, xp) = k.rewards();
+            assert!(coins[0] < coins[1] && coins[1] < coins[2]);
+            assert!(xp[0] < xp[1] && xp[1] < xp[2]);
+        }
+    }
+
+    #[test]
+    fn v20_blitz_bonus_is_modest() {
+        // A new best should feel good but not out-earn a full challenge day.
+        assert!(BLITZ_NEW_BEST_COINS > 0 && BLITZ_NEW_BEST_COINS <= 10);
     }
 }
