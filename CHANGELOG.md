@@ -1,0 +1,114 @@
+# Changelog — Banana Calc 🍌
+
+All the delightful nonsense, versioned.
+
+## v19.0.1 — "Hello, GitHub" (2026-12-23)
+- First version kept in Git, with a release script. Source for versions before 19 wasn't kept, so their history is only in this file.
+- 🌦️ The weather location is no longer built in. Set it in `~/.config/banana-calc/location.json` (see the README); without that file it shows New York.
+- 🧪 490 tests (2 new).
+
+## v19.0.0 — "The Polished Peely" (2026-12-23)
+- 🔍 **Contrast pass** — the scientific keypad's function keys (MC/MR, sin/cos/tan, ln/log…) were yellow text on a yellow fill: unreadable on every theme. They now use the theme's dark operator text, and **both keypads got a stronger outline** so keys pop off the panel. Fixed everywhere, including Serious Mode.
+- 🌓 **High-Contrast mode** — new toggle in ⚙️ Settings → Interface. When on, every theme's text colors are pushed to black/white until each fill/text pair clears a WCAG-style contrast ratio (keys ≥ 4.5:1, dim text ≥ 3.0:1). Pure, unit-tested color math (`contrast.rs`) — works on all five shop themes, DISCO, and forged themes.
+- 🧠 **New mini-game: Banana Memory Match** — fresh 🧠 **Match** tab in the ✨ hub. A 4×4 board of eight banana-verse pairs (🍌🐒🌴👑🎩🧈🚀🎪): flip two cards a move, matches stay up, mismatches hide after a beat. Deals are deterministic from a seed, your **best clear** persists, and beating it pays **+6 coins** with a toast. Pure logic in `matchgame.rs` (16 tests), UI/wiring in `v19hub.rs`.
+- 💾 Save-safe: settings + match state persist via `serde(default)` with atomic writes + backups; old saves stay valid. New demo hooks: `match`, `contrast`.
+- 🧪 488 tests green (24 new).
+
+## v18.0.0 — "The Peely Stack" (2026-12-23)
+- 🍌 **New mini-game: Banana Stack** — a fresh 🍌 **Stack** tab in the ✨ hub. A banana slides side to side above your tower; drop it with the big **DROP** button, a click on the play area, or the **space** key. Land it clean and it snaps into place with a perfect-peel chime; clip the edge and the overhang gets **cut off**; miss entirely and the run is over. The tower slides faster the higher it climbs, and your **personal best** is kept (with a small coin bonus each time you beat it). Perfect streaks earn a toast. Pure, deterministic game logic in `stacker.rs`; rendering + wiring in `v18hub.rs`.
+- 💾 **Save-safe** — the stack state and best persist via `serde(default)` with atomic writes + backups, so old saves stay valid. New demo hook: `stack`.
+- 🧪 464 tests green (16 new Banana Stack tests).
+
+## v17.0.0 — "The Real Calculator" (2026-12-22)
+- 🧮 **Real expression engine** — scientific mode (`ƒx` button or press `S`) turns the keypad into a proper expression calculator: type `(2+3)×4^2−sqrt(16)÷2!+10%` and hit `=`. Full tokenizer + recursive-descent parser with **operator precedence and parentheses**, unary minus, right-associative powers, implicit multiplication (`2π`, `2(3+4)`), postfix factorial and percent (`%` = ÷100), and friendly error messages ("Div by zero!", "Unbalanced parens!", …). The legacy one-op-at-a-time calculator is untouched — sci mode is its own buffer.
+- 🔬 **Scientific functions** — sin/cos/tan with a **DEG/RAD toggle key**, ln, log, sqrt, abs, x², xʸ, n! (0–170, computed exactly), constants **π** and **e**, and an **ANS** variable that references your last answer. Trig snaps epsilon noise so `sin(π)` is exactly 0.
+- 💾 **Memory keys** — **M+ / M− / MR / MC** work on the evaluated expression (or the current answer), with an **M** indicator on the display. `ANS`, memory, DEG mode, and sci state all persist in the save file.
+- ⌨️ **New 5×8 keypad** — memory row, parens/constants/ANS row, trig/sqrt/x² row, ln/log/xʸ/n!/% row, and the classic digits around ÷ C × ± − + =. Token-aware backspace removes whole function names; sci `C` clears the expression without resetting your banana streak; pressing an operator right after `=` continues from ANS, calculator-style. The display font shrinks adaptively (28→20→14) so long expressions stay readable, and the ticker strip hides in sci mode to keep everything on screen.
+- Works in **Serious Mode** too — the slate UI gets the same `ƒx` toggle and expression keypad.
+- Save-safe: new fields via `serde(default)` with atomic writes + backups. New demo hooks: `sci`, `sciall`.
+- 🧪 448 tests green (15 expression-engine + 12 sci-keypad suites added).
+
+## v16.0.0 — "The Golden Age" (2026-12-16)
+- 🗺️ **Banana Quest Board** — three locals with something to say: **Mayor Gomos** (town pride), **Professor Peel** (science), and **Captain Zest** (adventure). Each runs a 4-quest chain; accept a quest, grind the goal (calcs, fishing, dives, casino, harvesting, coins...), turn it in for coins **and XP that feeds Peely's evolution**. Finish a chain and the giver retires with a compliment. Progress bars read your real lifetime stats.
+- 🧪 **Banana Laboratory** — six reagents (Sap, Slime, Dew, Dust, Butter, Essence) trickle in from everything you already do: harvesting, fishing, delving, spinning, churning, calculating. Mix any two to discover one of **15 hybrid bananas**, each granting a permanent perk: +cave loot, +casino wins, +tycoon income, +fishing luck, +calc coins, shop discounts. The shelf caps at 999 of each; the discovery grid shows what's left to brew.
+- 🚀 **Banana Space Program** — the hold-R rocket was a prototype. Build rockets for the **Moon → Mars → Asteroid Belt → Deep Fry** ladder (each leg unlocks the next), run missions, and pray to the RNG gods: every launch has a **15% fizzle chance**. Establish a colony and it pays **idle coins forever** (2/6/15/40 per second) plus a **Golden Peel** prestige trophy. Complete all four to conquer the banana-verse.
+- 🔗 **The loop** — quests pay coins and XP,XP evolves Peely; activity drips reagents, hybrids perk up caves/casino/tycoon; colony income funds the next rocket. The Golden Age is a machine.
+- Save-safe: quests/lab/space persist via `serde(default)` with atomic writes + backups. New demo hooks: `quests`, `lab`, `space`.
+- 🧪 421 tests green.
+
+## v15.0.0 — "The Deep End" (2026-12-16)
+- ⛰️ **Banana Caves** — a roguelite delve. Descend procedurally-generated floors (seeded, so each run is its own maze of nonsense), fight 9 kinds of vegetable monsters plus the **Eggplant Empress** boss every 5th depth. Attack, defend, or flee; find artifacts in 4 rarities. If you die you keep **half** your coins and get a tombstone in the Hall of Dives — **cash out** to keep everything. The artifact shelf holds up to 24 trophies.
+- 🎰 **Banana Casino** — the pot grows with every spin. Three bananas and you take **everything** in the progressive jackpot. 5-slot machine with weighted reels, a **VIP ladder** (Bronze → Platinum) that pays +2/5/10% on wins, and a **dice den** with three bets: Even Red (3.5x), Doubles (5.5x), Lucky Seven (5.5x). All coins go through the wallet — go win some back.
+- 📖 **Banana Codex** — a 24-page encyclopedia of the whole banana-verse: creatures, places, and secrets across 6 categories. Pages unlock automatically as your stats grow (calcs, streaks, fishing, caves, casino, bourse, tycoon, 2048, rhythm, Peely care, achievements...). Locked pages show a hint. The Codex scans itself every few seconds — page the whole encyclopedia.
+- The three loop together: delve for artifacts, gamble the coins, collect the pages.
+- Save-safe: caves/casino/codex state persists via `serde(default)` with atomic writes + backups. New demo hooks: `caves`, `casino`, `codex`.
+- 🧪 391 tests green.
+
+## v14.0.0 — "The Culture Era" (2026-12-16)
+- 🏛️ **The Banana Museum** — a grand hall where every achievement and every minigame trophy (2048 best tile, Tower Defense deepest wave + best score, Rhythm high score, fishing catches, league points, tycoon lifetime, bourse profit, best streak) gets a pedestal. Locked exhibits show as silhouettes with a hint; click one to read its plaque. **Curator Mode** lets you reorder the halls.
+- 🌙 **Peely's Daily Life** — Peely now sleeps on a real schedule (asleep 22:00–07:00) and keeps a **dream journal** seeded by the day and your calc stats. A **daily care streak** pays growing coin bonuses: feed AND boop him in the same day and the streak climbs (and resets if you skip a day).
+- 📈 **Bourse 2.0 — Banana News Network** — the market got a news desk. Random headlines shock individual asset prices and flash on the ticker, your **portfolio value gets a live sparkline**, and every day an anonymous **insider ape** posts a tip that is wrong more often than right (with a running accuracy stat).
+
+## v13.0.1 — "The Declutter" (2026-12-16)
+- 🧹 **Header cleanup** — the v13 additions had pushed the 🎩 Serious, 🏆 streak, voice, 🎨 theme, and 🔊 mute buttons on top of the "Banana Calc" title in the narrow window. The header is now two clean rows: the title gets the full width on top, and the icon buttons sit on their own right-aligned row below. Nothing overlaps, and the keypad still fits.
+
+## v13.0.0 — "The Play Era" (2026-12-16)
+- 📈 **Banana Bourse** — the live stock feed stops being wallpaper: BANAN, SLIP, PEEL, and MONK random-walk in real time with sparklines. Buy and sell whole shares with coins, track your portfolio, and watch your wealth feed a **sqrt-scaled income bonus (up to +50%)** into the Tycoon empire.
+- 🐒 **Monkey Tower Defense** — the swarm that's been raiding since v2 finally has a target: your empire. Four lanes, seven columns, three tower types (Peel Slinger, Butter Barricade, Golden Cannon). Clear waves for coins, earn a Golden Peel every 5th wave — fail and the survivors raid 10% of your Tycoon vault.
+- 🎵 **Peely Rhythm Game** — tap-along jukebox nonsense. The melody plays itself as notes cross the hit line; your taps add PERFECT/GOOD judgments, combos, and a persisted top-5 leaderboard. Finish at 90%+ accuracy to get paid.
+- 🔗 **Everything ties together** — Bourse portfolio boosts Tycoon income, TD defends the Tycoon vault, and Rhythm pays out in coins for the shop.
+- 🐛 **Found & fixed** — wallet/shop/tycoon/recipe/jukebox state was being saved but never restored on load (silently reset every restart). Now restored correctly, with v13 state added to the save file via `serde(default)`.
+- 🧪 347 tests green. New demo hooks: `bourse`, `td`, `rhythm`, `v13sound`.
+
+## v12.0.0 — "The Empire Era" (2026-12-16)
+- 🏝️ **Banana Tycoon** — an idle banana empire. Buy farms, smoothie stands, peel refineries, monkey cafes, butter factories, and golden temples with coins; they earn passively while you calculate. Live weather boosts yields (peel demand + slipperiness), offline income is credited on launch, and **prestige** rebirths the empire for Golden Peels (+10% income each).
+- 🍞 **Banana Recipe Book** — cook the garden, the fishing pond, and the butter churn into nonsense cuisine. A pantry fills automatically from harvests, catches, and churns; discover six recipes (Banana Bread, Hot Peely Cocoa, Peel Pizza, Monkey Sushi, Kraken Gumbo, Golden Banana Split) for coins, XP, and wearable titles (Gumbo Peely, Sous Peely).
+- 🎵 **Peely Jukebox** — compose melodies note-by-note on the orchestra scale, save up to four tunes to a queue, and watch a banana-wave visualizer bounce during playback. Includes a deterministic **Song of the Day** generated from the date, and playback respects the v11 mute settings.
+- The three systems tie the whole game together: garden/fishing/butter feed the kitchen, coins fund the empire, and weather boosts the yields.
+- Save-safe: tycoon/recipe/jukebox state persists via `serde(default)` with atomic writes + backups. New demo hooks: `tycoon`, `recipe`, `jukebox`, `v12sound`.
+
+## v11.0.0 — "The Economy Era" (2026-12-16)
+- 🍌 **Banana Coin economy** — earn coins from every calculation (bigger numbers pay more, streaks pay bonuses), daily puzzles, and banked league points. Spend them in the new **Peely Coin Shop**: XP snacks, 2048 continues, mystery boxes, and wearable titles (Golden Peely, Speedy Peel).
+- 🌤️ **Banana Weather** — a live forecast tab: emoji conditions, Peely mood, slipperiness + peel-demand meters, and snack advice driven by the real weather signal.
+- ⚙️ **Settings panel** — toggles for master mute, keypress notes, effects & melodies, spoken voices, the desktop pet, and the ticker strip. All sound effects respect the mute atomics at the call site.
+- 💾 **Save safety** — atomic writes with 3 rotating backups, newest-first fallback loading, plus one-click export/import of your save.
+- 🧪 272 tests green. Demo hooks: `v11`, `shop`, `forecast`, `settings`, `v11sound`.
+
+## v10.0.0 — "the Big 10" (2026-12-16)
+- 🥚 **Peely Evolution** — Peely grows through 4 stages (Sprout → Kid → Prime → Wise Peely) on XP from boops, daily puzzles, and feedings. Hats unlock per stage.
+- ⏪ **Banana Time Machine** — every calculation recorded; replay any moment from history.
+- 🎨 **Theme Forge** — forge your own color themes and apply them live; they show up in the shop.
+- 🃏 **Peely 2048** — full 2048 with banana tiles, D-pad + arrow keys, score/best tracking.
+- 📸 **Banana Card Studio** — renders your best results as shareable banana cards, saved as real PNGs.
+- 🏆 **Weekly Banana League** — tiers, deterministic rivals, promotion fanfares, weekly rollover.
+- ✨ **Peely Hub** ties it all together in one tabbed window, plus a 12-cue sound suite.
+
+## v9.0.0 — "Serious Business" (2026-12-16)
+- 🎩 **Serious Mode** — a dual personality: slate panel, keyboard-only math, chaos shortcuts gated off. Hold the display 3s to escape the boringness.
+- 🗞️ **Daily Banana Puzzle** — one deterministic absurd problem per day, 4 attempts, streaks, and a Wordle-style share text.
+- 🐒 **Peely desktop pet** — `--pet` launches a frameless, always-on-top banana companion you can drag, boop, and send home.
+
+## v8.0.0 — "Butter Era" (2026-12-15)
+- 🎩 **Ask the Peel** — a banana magic 8-ball. Ask it anything, shake it, get a prophecy (read out loud by Peely).
+- 🎣 **Banana Fishing** — cast into the Peel Ocean, fight for a catch across 4 rarity tiers (common → legendary), and fill a 12-slot collection book.
+- 🧈 **Butter Churn** — mash bananas → smash → churn → golden butter. Mash too hard and you'll burn it.
+- 🗣️ **Talkback mode** — Peely comments on your math: praises big numbers, hypes streaks, roasts divide-by-zero. Toggle with T.
+- 🏆 **Hall of Fame** — a persistent trophy wall: longest streak, biggest number, best catch, fish landed, butter spread, questions asked, achievements. Saved between runs.
+- 🐒 **Monkey Swarm** — big results and streak milestones summon banana-bandit raids. Or press the Raid button and start trouble yourself.
+- 🌱 **Banana Garden** — plant seeds, water them, and harvest golden bananas across 5 plots.
+- 🐍 **Peel Snake** — a hidden mini-game. Type S-N-A-K-E on the letter keys, steer with arrow keys, eat bananas, don't bite yourself.
+- 🐉 **Boss Battles** — three giant banana bosses (Sir Peelington, The Bruise King, Mega Bunchzilla). Mash to chip their HP, manage your grip stamina, collect banana rewards.
+- 🐛 Fixed overlapping melody notes racing on a shared temp file (cleaner radio/orchestra audio).
+- 📦 Ships as a .deb package.
+
+## v7.x — "Peak Nonsense"
+- 🥷 Ninja Peel, 📈 Banana Futures, 🎺 Achievement Band, 🌋 Volcano Equals, 👽 UFO Abduction, 🎭 Pet Costumes, 🕹️ Calc-in-Calc, 📻 Lo-fi Banana Radio.
+
+## v6.x
+- 🚀 Rocket launch, 🌦️ Weather Wars, 🗣️ Talk to Peely, 👻 Haunted Calc, 🎰 Banana Slots.
+
+## v5.x
+- 🎨 Theme Shop, 🐒 Monkey Orchestra, ⬆️ Konami code, 22 achievements.
+
+## v4.x and earlier
+- The original calculator: peel, banana rain, streaks, confetti, the pet, and a pile of bananas.

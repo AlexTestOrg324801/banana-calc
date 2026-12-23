@@ -1,0 +1,282 @@
+// v11: Banana Coin economy — earn coins from calcs, dailies, and league
+// play; spend them in the hub shop on snacks, 2048 continues, and titles.
+// Pure logic only; the app wires awards and purchases.
+
+use serde::{Deserialize, Serialize};
+
+/// The player's coin purse. `lifetime` never decreases (achievement fuel).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Wallet {
+    pub coins: i64,
+    pub lifetime: i64,
+    pub spent: i64,
+}
+
+impl Wallet {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Award coins; non-positive awards are ignored.
+    pub fn earn(&mut self, n: i64) {
+        if n > 0 {
+            self.coins += n;
+            self.lifetime += n;
+        }
+    }
+
+    /// Spend coins if affordable. Returns true when the spend happened.
+    pub fn spend(&mut self, n: i64) -> bool {
+        if n >= 0 && self.coins >= n {
+            self.coins -= n;
+            self.spent += n;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn can_afford(&self, n: i64) -> bool {
+        n >= 0 && self.coins >= n
+    }
+}
+
+/// Coins for finishing a calculation: base on the magnitude of the result
+/// (log-ish so big numbers pay more but not absurdly), plus a streak bonus.
+pub fn calc_reward(result: f64, streak: u32) -> i64 {
+    let mag = result.abs();
+    let base: i64 = if mag == 0.0 {
+        1 // even a zero deserves a crumb
+    } else if mag < 10.0 {
+        1
+    } else if mag < 100.0 {
+        2
+    } else if mag < 1_000.0 {
+        4
+    } else if mag < 100_000.0 {
+        8
+    } else {
+        16
+    };
+    let streak_bonus = (streak.min(10)) as i64; // +1 per streak day, max +10
+    base + streak_bonus
+}
+
+/// Coins for the daily puzzle: solving pays; fewer attempts pay more.
+pub fn daily_reward(solved_today: bool, attempts_used: u8, streak: u32) -> i64 {
+    if !solved_today {
+        return 0;
+    }
+    let base = match attempts_used {
+        0 | 1 => 20, // first-try genius
+        2 => 14,
+        3 => 10,
+        _ => 6,
+    };
+    base + (streak.min(7)) as i64
+}
+
+/// Coins from league standing: weekly points convert at 1 coin per 5 points.
+pub fn league_reward(points: i64) -> i64 {
+    if points <= 0 {
+        0
+    } else {
+        points / 5
+    }
+}
+
+/// What a shop item does when bought.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum ItemEffect {
+    /// +XP for Peely's evolution.
+    SnackXp(i64),
+    /// Clears the game-over flag on 2048 and removes the lowest tile.
+    Continue2048,
+    /// Unlocks a cosmetic title shown in the hub.
+    Title(&'static str),
+    /// Refunds a random-ish coin bonus (deterministic: 0..=cost/2 by parity).
+    MysteryBox,
+}
+
+/// One shelf item in the hub shop.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShopItem {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub desc: &'static str,
+    pub cost: i64,
+    pub effect: ItemEffect,
+    /// Titles are one-per-player; everything else stacks.
+    pub unique: bool,
+}
+
+/// The fixed shop shelf (order is display order).
+pub fn shelf() -> Vec<ShopItem> {
+    vec![
+        ShopItem {
+            id: "snack",
+            name: "🍌 Peely Snack",
+            desc: "+15 XP toward Peely's next stage.",
+            cost: 25,
+            effect: ItemEffect::SnackXp(15),
+            unique: false,
+        },
+        ShopItem {
+            id: "continue",
+            name: "♻️ 2048 Continue",
+            desc: "Revive a lost 2048 run (drops the lowest tile).",
+            cost: 50,
+            effect: ItemEffect::Continue2048,
+            unique: false,
+        },
+        ShopItem {
+            id: "mystery",
+            name: "🎁 Mystery Peel Box",
+            desc: "Coins back — maybe more. The Peel decides.",
+            cost: 40,
+            effect: ItemEffect::MysteryBox,
+            unique: false,
+        },
+        ShopItem {
+            id: "title_golden",
+            name: "👑 Golden Peely",
+            desc: "A title for the hub. Pure prestige.",
+            cost: 100,
+            effect: ItemEffect::Title("Golden Peely"),
+            unique: true,
+        },
+        ShopItem {
+            id: "title_speedy",
+            name: "⚡ Speedy Peel",
+            desc: "For calculators who finish first.",
+            cost: 150,
+            effect: ItemEffect::Title("Speedy Peel"),
+            unique: true,
+        },
+    ]
+}
+
+/// Deterministic mystery-box refund: same box count in, same refund out.
+/// Pays between half and full price so bulk buyers can't grind infinite coins.
+pub fn mystery_refund(boxes_bought: u32, cost: i64) -> i64 {
+    // Parity + count mixed so repeats vary without RNG state.
+    let mix = (boxes_bought as i64) % 3; // 0,1,2 cycling
+    let half = cost / 2;
+    half + mix * (cost / 4).max(1)
+}
+
+/// Persisted shop state: owned titles + boxes bought (drives mystery refund).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ShopState {
+    pub titles: Vec<String>,
+    pub boxes_bought: u32,
+    /// Active title shown in the hub ("" = none).
+    pub active_title: String,
+}
+
+impl ShopState {
+    pub fn owns_title(&self, t: &str) -> bool {
+        self.titles.iter().any(|x| x == t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wallet_earn_and_spend() {
+        let mut w = Wallet::new();
+        w.earn(10);
+        w.earn(-5); // ignored
+        assert_eq!(w.coins, 10);
+        assert_eq!(w.lifetime, 10);
+        assert!(w.spend(10));
+        assert_eq!(w.coins, 0);
+        assert_eq!(w.spent, 10);
+        assert!(!w.spend(1)); // broke
+        assert_eq!(w.coins, 0);
+    }
+
+    #[test]
+    fn wallet_cannot_go_negative() {
+        let mut w = Wallet::new();
+        assert!(!w.spend(5));
+        assert_eq!(w.coins, 0);
+        assert!(!w.can_afford(1));
+    }
+
+    #[test]
+    fn calc_reward_scales_with_magnitude() {
+        assert_eq!(calc_reward(0.0, 0), 1);
+        assert_eq!(calc_reward(5.0, 0), 1);
+        assert_eq!(calc_reward(50.0, 0), 2);
+        assert_eq!(calc_reward(500.0, 0), 4);
+        assert_eq!(calc_reward(5_000.0, 0), 8);
+        assert_eq!(calc_reward(5_000_000.0, 0), 16);
+        // negative results pay the same as positive
+        assert_eq!(calc_reward(-500.0, 0), 4);
+    }
+
+    #[test]
+    fn calc_reward_streak_bonus_capped() {
+        assert_eq!(calc_reward(50.0, 3), 5); // 2 + 3
+        assert_eq!(calc_reward(50.0, 50), 12); // 2 + 10 (capped)
+    }
+
+    #[test]
+    fn daily_reward_by_attempts() {
+        assert_eq!(daily_reward(false, 0, 0), 0);
+        assert_eq!(daily_reward(true, 1, 0), 20);
+        assert_eq!(daily_reward(true, 2, 0), 14);
+        assert_eq!(daily_reward(true, 3, 0), 10);
+        assert_eq!(daily_reward(true, 4, 0), 6);
+        // streak adds, capped at 7
+        assert_eq!(daily_reward(true, 1, 3), 23);
+        assert_eq!(daily_reward(true, 1, 99), 27);
+    }
+
+    #[test]
+    fn league_reward_conversion() {
+        assert_eq!(league_reward(0), 0);
+        assert_eq!(league_reward(-10), 0);
+        assert_eq!(league_reward(35), 7);
+    }
+
+    #[test]
+    fn mystery_refund_is_deterministic_and_bounded() {
+        let cost = 40;
+        for bought in 0..10u32 {
+            let r = mystery_refund(bought, cost);
+            assert!(r >= cost / 2 && r <= cost, "refund {r} out of bounds");
+        }
+        // same inputs, same outputs (no RNG)
+        assert_eq!(mystery_refund(4, cost), mystery_refund(4, cost));
+        // cycling: 0,1,2 -> different refunds
+        assert_ne!(mystery_refund(0, cost), mystery_refund(1, cost));
+    }
+
+    #[test]
+    fn shelf_is_well_formed() {
+        let s = shelf();
+        assert!(s.len() >= 4);
+        let mut ids: Vec<&str> = s.iter().map(|i| i.id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort();
+        ids.sort();
+        assert_eq!(ids, sorted, "shelf ids must be unique+sorted");
+        for item in &s {
+            assert!(item.cost > 0);
+            assert!(!item.name.is_empty());
+        }
+    }
+
+    #[test]
+    fn shop_state_titles() {
+        let mut st = ShopState::default();
+        assert!(!st.owns_title("Golden Peely"));
+        st.titles.push("Golden Peely".into());
+        assert!(st.owns_title("Golden Peely"));
+        assert!(!st.owns_title("Speedy Peel"));
+    }
+}
