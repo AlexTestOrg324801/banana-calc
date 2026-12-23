@@ -94,8 +94,8 @@ pub fn tab_bingo(ui: &mut egui::Ui, c: &mut BananaCalc) {
                         .strong()
                         .color(BANANA),
                 );
-                ui.end_row();
             }
+            ui.end_row();
             for r in 0..GRID {
                 for col in 0..GRID {
                     let is_free = card.is_free(r, col);
@@ -112,7 +112,7 @@ pub fn tab_bingo(ui: &mut egui::Ui, c: &mut BananaCalc) {
                     )
                     .fill(fill)
                     .corner_radius(6.0)
-                    .min_size(egui::vec2(54.0, 40.0));
+                    .min_size(egui::vec2(52.0, 38.0));
                     ui.add(btn);
                 }
                 ui.end_row();
