@@ -103,6 +103,10 @@ pub struct BananaCalc {
     pub challenge: crate::challenge::ChallengeBoard,
     /// v20: Banana Blitz state (hub tab 27).
     pub blitz: crate::blitz::Blitz,
+    /// v21: Banana Bingo state (hub tab 28).
+    pub bingo: crate::bingo::Bingo,
+    /// v21: Banana Match-3 state (hub tab 29).
+    pub match3: crate::match3::Match3,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -373,6 +377,8 @@ impl Default for BananaCalc {
             match_game: crate::matchgame::MatchGame::default(),
             challenge: crate::challenge::ChallengeBoard::default(),
             blitz: crate::blitz::Blitz::default(),
+            bingo: crate::bingo::Bingo::default(),
+            match3: crate::match3::Match3::default(),
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
@@ -1267,6 +1273,12 @@ pub struct SaveFile {
     /// v20: Banana Blitz state; old saves default to idle.
     #[serde(default)]
     pub blitz: crate::blitz::Blitz,
+    /// v21: Banana Bingo state; old saves default to a fresh card.
+    #[serde(default)]
+    pub bingo: crate::bingo::Bingo,
+    /// v21: Banana Match-3 state; old saves default to a fresh board.
+    #[serde(default)]
+    pub match3: crate::match3::Match3,
 }
 
 pub fn save_dir() -> Option<std::path::PathBuf> {
@@ -1364,6 +1376,8 @@ impl BananaCalc {
         self.match_game = sf.match_game;
         self.challenge = sf.challenge;
         self.blitz = sf.blitz;
+        self.bingo = sf.bingo;
+        self.match3 = sf.match3;
         // v12: credit tycoon offline income (half rate, 8h cap), then
         // re-stamp last_seen for the next session.
         let now = std::time::SystemTime::now()
@@ -1444,6 +1458,8 @@ impl BananaCalc {
             match_game: self.match_game.clone(),
             challenge: self.challenge.clone(),
             blitz: self.blitz.clone(),
+            bingo: self.bingo.clone(),
+            match3: self.match3.clone(),
         };
         if let Ok(txt) = serde_json::to_string(&sf) {
             // v11: rotate backups + atomic write (falls back to plain write

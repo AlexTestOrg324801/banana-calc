@@ -470,6 +470,74 @@ impl eframe::App for BananaCalc {
                                 self.blitz.push_digit(ch);
                             }
                         }
+                        // v21: Banana Bingo mid-card (hub, Bingo tab).
+                        Some("bingo") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v21hub::BINGO_TAB;
+                            self.bingo.new_card(crate::v21hub::daily_seed());
+                            self.bingo.cards_played = 3;
+                            self.bingo.best_lines = 7;
+                            self.bingo.blackouts = 1;
+                            self.bingo.lifetime_lines = 19;
+                            // Pose: top row + left column nearly complete
+                            // (they share the top-left square), plus a few
+                            // balls drawn. Marked by hand for the pose; the
+                            // line counter is synced to match.
+                            for col in 0..crate::bingo::GRID {
+                                self.bingo.marked[0][col] = true;
+                            }
+                            for r in 0..crate::bingo::GRID {
+                                self.bingo.marked[r][0] = true;
+                            }
+                            for _ in 0..6 {
+                                let _ = self.bingo.draw_ball();
+                            }
+                            self.bingo.lines = self.bingo.line_count();
+                        }
+                        // v21: Banana Match-3 mid-game (hub, Match3 tab).
+                        Some("match3") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v21hub::MATCH3_TAB;
+                            crate::v21hub::clear_match3_selection();
+                            self.match3.best = 1450;
+                            self.match3.games = 4;
+                            self.match3.best_cascade = 3;
+                            self.match3.start(20261223);
+                            // Play a few legal swaps so the board looks lived-in.
+                            for _ in 0..3 {
+                                let mut played = false;
+                                'outer: for r in 0..crate::match3::H {
+                                    for col in 0..crate::match3::W {
+                                        for &(dr, dc) in
+                                            [(0usize, 1usize), (1usize, 0)]
+                                                .iter()
+                                        {
+                                            let br = r + dr;
+                                            let bc = col + dc;
+                                            if br >= crate::match3::H
+                                                || bc >= crate::match3::W
+                                            {
+                                                continue;
+                                            }
+                                            let mut probe =
+                                                self.match3.board.clone();
+                                            if probe.try_swap(
+                                                (r, col),
+                                                (br, bc),
+                                            ) {
+                                                self.match3
+                                                    .swap((r, col), (br, bc));
+                                                played = true;
+                                                break 'outer;
+                                            }
+                                        }
+                                    }
+                                }
+                                if !played {
+                                    break;
+                                }
+                            }
+                        }
                         // v19: high-contrast mode over the sci keypad.
                         Some("contrast") => {
                             self.settings.high_contrast = true;

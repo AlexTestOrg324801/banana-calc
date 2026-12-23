@@ -166,8 +166,8 @@ pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
 
 // --- Deterministic draw ---
 
-/// FNV-1a over the day string → seed.
-fn day_seed(day: &str) -> u64 {
+/// FNV-1a over the day string → seed. (pub for v21: bingo daily card.)
+pub fn day_seed(day: &str) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in day.as_bytes() {
         h ^= *b as u64;

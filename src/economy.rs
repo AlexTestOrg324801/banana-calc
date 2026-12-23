@@ -93,6 +93,17 @@ pub fn league_reward(points: i64) -> i64 {
 /// Coins for a NEW personal best in Banana Blitz (not every run).
 pub const BLITZ_NEW_BEST_COINS: i64 = 6;
 
+// --- v21: Banana Bingo + Banana Match-3 payout constants ---
+// Same policy as v20: the pure modules stay wallet-free; these are the
+// numbers the hub layer pays and the balance tests check.
+
+/// Coins per newly completed bingo line (row, column, or diagonal).
+pub const BINGO_LINE_COINS: i64 = 4;
+/// One-time blackout bonus on top of the per-line pay.
+pub const BINGO_BLACKOUT_COINS: i64 = 25;
+/// Coins for a NEW personal best in Banana Match-3 (not every game).
+pub const MATCH3_NEW_BEST_COINS: i64 = 8;
+
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -318,5 +329,21 @@ mod tests {
     fn v20_blitz_bonus_is_modest() {
         // A new best should feel good but not out-earn a full challenge day.
         assert!(BLITZ_NEW_BEST_COINS > 0 && BLITZ_NEW_BEST_COINS <= 10);
+    }
+
+    #[test]
+    fn v21_bingo_and_match3_payouts_are_modest() {
+        // Per-line pay is pocket change; the blackout is the real prize but
+        // still under a full challenge day.
+        assert!(BINGO_LINE_COINS > 0 && BINGO_LINE_COINS <= 6);
+        assert!(BINGO_BLACKOUT_COINS > BINGO_LINE_COINS * 3);
+        assert!(BINGO_BLACKOUT_COINS <= 30);
+        // Match-3 new best sits between blitz and bingo blackout territory.
+        assert!(MATCH3_NEW_BEST_COINS > 0 && MATCH3_NEW_BEST_COINS <= 12);
+        // A full 12-line blackout card stays under the daily board cap.
+        const DAILY_BOARD_CAP: i64 = 150;
+        let full_card =
+            (crate::bingo::MAX_LINES as i64) * BINGO_LINE_COINS + BINGO_BLACKOUT_COINS;
+        assert!(full_card <= DAILY_BOARD_CAP);
     }
 }
