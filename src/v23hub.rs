@@ -39,6 +39,9 @@ pub fn pinball_tick(c: &mut BananaCalc, dt: f32) -> bool {
     if !c.show_v10hub || c.v10hub_tab != PINBALL_TAB {
         return false;
     }
+    if c.demo_pinball_frozen {
+        return false; // demo-capture pose: hold the frame
+    }
     let st = c.pinball.state;
     if st == PState::GameOver {
         return false; // over; wait for the player to restart
@@ -168,7 +171,7 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
     ui.add_space(4.0);
 
     // The table (capped so the tall field fits the hub window).
-    let width = ui.available_width().min(190.0);
+    let width = ui.available_width().min(160.0);
     let scale = width / pinball::FIELD_W;
     let height = pinball::FIELD_H * scale;
     let (rect, resp) =
@@ -461,7 +464,7 @@ pub fn tab_snake(ui: &mut egui::Ui, c: &mut BananaCalc) {
     ui.add_space(4.0);
 
     // The 9x9 board.
-    let cell = 28.0f32;
+    let cell = 24.0f32;
     let pad = 8.0f32;
     let w = crate::snake::W as f32 * cell + pad * 2.0;
     let h = crate::snake::H as f32 * cell + pad * 2.0;

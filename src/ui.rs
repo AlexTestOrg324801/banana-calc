@@ -656,6 +656,9 @@ impl eframe::App for BananaCalc {
                             }
                             self.pinball.hold_left(false);
                             self.pinball.hold_right(false);
+                            // Freeze the posed frame so the live tick can't
+                            // drain the ball before the screenshot lands.
+                            self.demo_pinball_frozen = true;
                         }
                         // v23: public Peel Snake mid-run (hub, Snake tab).
                         Some("snake") => {

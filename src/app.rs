@@ -116,6 +116,8 @@ pub struct BananaCalc {
     /// v23: true when the live Peel Snake run was started from the hub tab
     /// (stats bank on death only for hub runs; runtime only, not saved).
     pub snake_hub: bool,
+    /// v23: demo-capture freeze for the pinball pose (runtime-only).
+    pub demo_pinball_frozen: bool,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -395,6 +397,7 @@ impl Default for BananaCalc {
             breakout: crate::breakout::Breakout::default(),
             pinball: crate::pinball::Pinball::default(),
             snake_hub: false,
+            demo_pinball_frozen: false,
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
