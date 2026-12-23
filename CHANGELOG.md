@@ -2,6 +2,10 @@
 
 All the delightful nonsense, versioned.
 
+## v19.0.2 — "The Quiet Peel" (2026-12-23)
+- 🧹 **Cleanup** — removed the unused `Talkback::on_error` method and its unused line pool. The build no longer warns that the method is never used; the app only ever roasts divide-by-zero (via `on_div_zero`), so those generic error lines were never spoken. No behavior change.
+- 🧪 490 tests green.
+
 ## v19.0.1 — "Hello, GitHub" (2026-12-23)
 - First version kept in Git, with a release script. Source for versions before 19 wasn't kept, so their history is only in this file.
 - 🌦️ The weather location is no longer built in. Set it in `~/.config/banana-calc/location.json` (see the README); without that file it shows New York.
