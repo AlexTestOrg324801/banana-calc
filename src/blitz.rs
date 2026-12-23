@@ -152,6 +152,9 @@ pub struct Blitz {
     pub question: Question,
     pub buffer: String,
     pub seed: u64,
+    /// Set when the just-finished run beat the personal best; the wiring
+    /// layer pays the coin bonus and clears it.
+    pub new_best: bool,
 }
 
 impl Default for Blitz {
@@ -173,6 +176,7 @@ impl Default for Blitz {
             },
             buffer: String::new(),
             seed: 0,
+            new_best: false,
         }
     }
 }
@@ -188,6 +192,7 @@ impl Blitz {
         self.answered = 0;
         self.correct = 0;
         self.buffer.clear();
+        self.new_best = false;
         self.seed = seed;
         let mut r = seed | 1; // xorshift dislikes 0
         self.question = next_question(&mut r, 0.0);
@@ -213,21 +218,11 @@ impl Blitz {
         self.runs += 1;
         if self.score > self.best {
             self.best = self.score;
+            self.new_best = true;
         }
         if self.streak > self.best_streak {
             self.best_streak = self.streak;
         }
-    }
-
-    /// Back to idle; best/runs survive.
-    pub fn reset(&mut self) {
-        self.running = false;
-        self.time_left = RUN_SECONDS;
-        self.score = 0;
-        self.streak = 0;
-        self.answered = 0;
-        self.correct = 0;
-        self.buffer.clear();
     }
 
     /// Type a digit into the answer buffer (max MAX_DIGITS).
@@ -242,10 +237,6 @@ impl Blitz {
 
     pub fn backspace(&mut self) {
         self.buffer.pop();
-    }
-
-    pub fn clear_buffer(&mut self) {
-        self.buffer.clear();
     }
 
     /// Submit the typed answer against the current question.
@@ -373,8 +364,6 @@ mod tests {
         assert_eq!(b.buffer, "5299");
         b.backspace();
         assert_eq!(b.buffer, "529");
-        b.clear_buffer();
-        assert!(b.buffer.is_empty());
     }
 
     #[test]
@@ -476,31 +465,18 @@ mod tests {
     fn new_best_is_recorded_once() {
         let mut b = Blitz::default();
         b.start(1);
+        assert!(!b.new_best); // start clears the flag
         b.score = 77;
         b.tick(RUN_SECONDS); // finish with 77
         assert_eq!(b.best, 77);
+        assert!(b.new_best); // payout flag set for the wiring layer
         b.start(2);
+        assert!(!b.new_best);
         b.score = 30;
         b.tick(RUN_SECONDS);
         assert_eq!(b.best, 77); // 30 doesn't beat it
+        assert!(!b.new_best);
         assert_eq!(b.runs, 2);
-    }
-
-    #[test]
-    fn reset_keeps_permanent_stats() {
-        let mut b = Blitz::default();
-        b.start(1);
-        b.score = 20;
-        b.streak = 2;
-        b.tick(RUN_SECONDS);
-        b.reset();
-        assert!(!b.running);
-        assert_eq!(b.score, 0);
-        assert_eq!(b.streak, 0);
-        assert_eq!(b.time_left, RUN_SECONDS);
-        assert_eq!(b.best, 20);
-        assert_eq!(b.best_streak, 2);
-        assert_eq!(b.runs, 1);
     }
 
     #[test]

@@ -61,6 +61,20 @@ impl eframe::App for BananaCalc {
         if crate::v19hub::match_tick(self) {
             ctx.request_repaint();
         }
+        // v20: Daily board midnight rollover + Banana Blitz countdown.
+        {
+            let today = crate::challenge::today_str();
+            if self.challenge.maybe_roll(&today, self.casino.wins) {
+                self.maybe_save();
+            }
+            if self.blitz.running {
+                if self.blitz.tick(dt) {
+                    // Run ended: pay any new-best bonus exactly once.
+                    crate::v20hub::blitz_payout(self);
+                }
+                ctx.request_repaint(); // keep the timer smooth mid-run
+            }
+        }
         if let Some(rain) = self.rain.as_mut() {
             rain.step(dt);
             if rain.done() {
@@ -393,6 +407,65 @@ impl eframe::App for BananaCalc {
                             self.match_game.flip(0);
                             self.match_game.flip(partner);
                             self.match_game.flip(free);
+                        }
+                        // v20: Daily Challenge board mid-progress (hub, Daily tab).
+                        Some("board") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v20hub::DAILY_TAB;
+                            let today = crate::challenge::today_str();
+                            let mut board =
+                                crate::challenge::ChallengeBoard::fresh(&today, 3);
+                            board.today.calcs = 14;
+                            board.today.peels = 5;
+                            board.today.stack_best = 6;
+                            board.today.match_wins = 1;
+                            board.streak = 2;
+                            board.best_streak = 5;
+                            board.last_claim_day =
+                                crate::challenge::yesterday_str(&today);
+                            // Guarantee challenge 0 is complete + claimable.
+                            let (kind, goal) =
+                                (board.challenges[0].kind, board.challenges[0].goal);
+                            match kind {
+                                crate::challenge::Kind::Calcs => {
+                                    board.today.calcs = goal;
+                                }
+                                crate::challenge::Kind::Peels => {
+                                    board.today.peels = goal;
+                                }
+                                crate::challenge::Kind::StackRun => {
+                                    board.today.stack_best = goal;
+                                }
+                                crate::challenge::Kind::MatchWin => {
+                                    board.today.match_wins = goal;
+                                }
+                                crate::challenge::Kind::CasinoWins => {
+                                    self.casino.wins =
+                                        board.today.casino_baseline + goal;
+                                }
+                            }
+                            // And one already-claimed card for the full spread.
+                            board.challenges[2].claimed = true;
+                            self.challenge = board;
+                        }
+                        // v20: Banana Blitz mid-run (hub, Blitz tab).
+                        Some("blitz") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v20hub::BLITZ_TAB;
+                            self.blitz.best = 84;
+                            self.blitz.start(20261223);
+                            self.blitz.tick(6.0);
+                            // One correct answer (streak 1), then a partial
+                            // second answer in the buffer.
+                            let ans = self.blitz.question.answer().to_string();
+                            for ch in ans.chars() {
+                                self.blitz.push_digit(ch);
+                            }
+                            let _ = self.blitz.submit();
+                            let next = self.blitz.question.answer().to_string();
+                            for ch in next.chars().take(2) {
+                                self.blitz.push_digit(ch);
+                            }
                         }
                         // v19: high-contrast mode over the sci keypad.
                         Some("contrast") => {

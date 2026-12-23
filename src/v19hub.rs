@@ -170,6 +170,8 @@ pub fn match_flip(c: &mut BananaCalc, i: usize) {
         );
     }
     if res == Flip::Won {
+        // v20: daily challenge progress.
+        c.challenge.today.match_wins += 1;
         if c.match_game.best_moves != best_before {
             // New personal best: a small, bounded coin bonus + toast.
             c.wallet.earn(matchgame::NEW_BEST_COINS);

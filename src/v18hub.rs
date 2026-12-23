@@ -179,6 +179,8 @@ pub fn stack_drop(c: &mut BananaCalc) {
     match res {
         DropResult::Missed => {
             // The run ended; best is already recorded inside drop().
+            // v20: the run's layers count toward today's challenge board.
+            c.challenge.today.stack_best = c.challenge.today.stack_best.max(c.stack.score);
             c.maybe_save();
         }
         _ => {

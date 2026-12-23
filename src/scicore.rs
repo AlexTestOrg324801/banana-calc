@@ -239,6 +239,8 @@ fn sci_equals(c: &mut BananaCalc) {
             c.streak += 1;
             c.voice_level = (c.voice_level + 1).min(12);
             c.stats.calcs += 1;
+            // v20: daily challenge progress.
+            c.challenge.today.calcs += 1;
             c.stats.max_streak = c.stats.max_streak.max(c.streak);
             c.stats.max_result = c.stats.max_result.max(r.abs());
             c.wallet.earn(crate::economy::calc_reward(r, c.streak));

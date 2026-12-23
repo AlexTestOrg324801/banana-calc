@@ -93,11 +93,6 @@ pub fn league_reward(points: i64) -> i64 {
 /// Coins for a NEW personal best in Banana Blitz (not every run).
 pub const BLITZ_NEW_BEST_COINS: i64 = 6;
 
-/// Sanity ceiling on one day's Daily Challenge earnings: the three drawn
-/// challenges (best tiers) plus the maximum streak bonus. Balance tests
-/// keep the board under this.
-pub const DAILY_BOARD_CAP: i64 = 150;
-
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -296,6 +291,9 @@ mod tests {
     #[test]
     fn v20_daily_board_stays_under_cap() {
         use crate::challenge::{Kind, STREAK_BONUS_CAP};
+        // Sanity ceiling on one day's board: the three drawn challenges (best
+        // tiers) plus the maximum streak bonus must stay under this.
+        const DAILY_BOARD_CAP: i64 = 150;
         // Worst case: the three highest-paying kinds, all on max tier.
         let all = [Kind::Calcs, Kind::Peels, Kind::StackRun, Kind::MatchWin, Kind::CasinoWins];
         let mut tiers: Vec<i64> = all.iter().map(|k| k.rewards().0[2]).collect();

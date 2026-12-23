@@ -87,6 +87,7 @@ mod matchgame;
 mod v19hub;
 mod challenge;
 mod blitz;
+mod v20hub;
 
 #[cfg(test)]
 mod app_tests;

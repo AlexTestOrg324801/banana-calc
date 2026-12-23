@@ -99,6 +99,10 @@ pub struct BananaCalc {
     pub stack: crate::stacker::Stacker,
     /// v19: Banana Memory Match state (hub tab 25).
     pub match_game: crate::matchgame::MatchGame,
+    /// v20: Daily Banana Challenge board (hub tab 26).
+    pub challenge: crate::challenge::ChallengeBoard,
+    /// v20: Banana Blitz state (hub tab 27).
+    pub blitz: crate::blitz::Blitz,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -367,6 +371,8 @@ impl Default for BananaCalc {
             deg_mode: false,
             stack: crate::stacker::Stacker::default(),
             match_game: crate::matchgame::MatchGame::default(),
+            challenge: crate::challenge::ChallengeBoard::default(),
+            blitz: crate::blitz::Blitz::default(),
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
@@ -584,6 +590,8 @@ impl BananaCalc {
         self.fact_index += 1;
         self.peel = Some(Peel::new());
         self.stats.peels += 1;
+        // v20: daily challenge progress.
+        self.challenge.today.peels += 1;
         self.check_achievements();
     }
 
@@ -697,6 +705,8 @@ impl BananaCalc {
                     self.shake_strong = false;
                     // v4: stats, physics pile, pet reaction, achievements.
                     self.stats.calcs += 1;
+                    // v20: daily challenge progress.
+                    self.challenge.today.calcs += 1;
                     self.stats.max_streak = self.stats.max_streak.max(self.streak);
                     self.stats.max_result = self.stats.max_result.max(r.abs());
                     if r.abs() >= 1_000_000.0 {
@@ -1251,6 +1261,12 @@ pub struct SaveFile {
     /// v19: Banana Memory Match state; old saves default to a fresh deal.
     #[serde(default)]
     pub match_game: crate::matchgame::MatchGame,
+    /// v20: Daily Banana Challenge board; old saves default to a fresh board.
+    #[serde(default)]
+    pub challenge: crate::challenge::ChallengeBoard,
+    /// v20: Banana Blitz state; old saves default to idle.
+    #[serde(default)]
+    pub blitz: crate::blitz::Blitz,
 }
 
 pub fn save_dir() -> Option<std::path::PathBuf> {
@@ -1346,6 +1362,8 @@ impl BananaCalc {
         self.deg_mode = sf.deg_mode;
         self.stack = sf.stack;
         self.match_game = sf.match_game;
+        self.challenge = sf.challenge;
+        self.blitz = sf.blitz;
         // v12: credit tycoon offline income (half rate, 8h cap), then
         // re-stamp last_seen for the next session.
         let now = std::time::SystemTime::now()
@@ -1424,6 +1442,8 @@ impl BananaCalc {
             deg_mode: self.deg_mode,
             stack: self.stack.clone(),
             match_game: self.match_game.clone(),
+            challenge: self.challenge.clone(),
+            blitz: self.blitz.clone(),
         };
         if let Ok(txt) = serde_json::to_string(&sf) {
             // v11: rotate backups + atomic write (falls back to plain write
