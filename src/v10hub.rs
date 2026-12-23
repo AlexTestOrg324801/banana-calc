@@ -6,7 +6,7 @@ use crate::app::BananaCalc;
 use eframe::egui::{self, Color32, FontId, RichText};
 
 /// Tab labels (index-aligned with the tab fns below).
-const TABS: [&str; 30] = [
+const TABS: [&str; 32] = [
     "\u{1f0cf} 2048",
     "\u{23ea} Time",
     "\u{1f3a8} Forge",
@@ -37,6 +37,8 @@ const TABS: [&str; 30] = [
     "\u{26a1} Blitz",
     "\u{1f3b1} Bingo",
     "\u{1f9e9} Match3",
+    "\u{1f9e8} Mines",
+    "\u{1f9f1} Breakout",
 ];
 
 const BANANA: Color32 = Color32::from_rgb(255, 214, 10);
@@ -70,12 +72,12 @@ pub fn v10hub_window(ctx: &egui::Context, c: &mut BananaCalc) {
                 let selected = c.v10hub_tab == i;
                 let btn = egui::Button::new(
                     RichText::new(TABS[i])
-                        .size(12.0)
+                        .size(11.0)
                         .strong()
                         .color(if selected { Color32::BLACK } else { CREAM }),
                 )
                 .fill(if selected { BANANA } else { Color32::from_rgb(60, 48, 22) })
-                .corner_radius(8.0);
+                .corner_radius(7.0);
                 if ui.add(btn).clicked() {
                     c.v10hub_tab = i;
                 }
@@ -114,7 +116,9 @@ pub fn v10hub_window(ctx: &egui::Context, c: &mut BananaCalc) {
             26 => crate::v20hub::tab_daily(ui, c),
             27 => crate::v20hub::tab_blitz(ui, c),
             28 => crate::v21hub::tab_bingo(ui, c),
-            _ => crate::v21hub::tab_match3(ui, c),
+            29 => crate::v21hub::tab_match3(ui, c),
+            30 => crate::v22hub::tab_mines(ui, c),
+            _ => crate::v22hub::tab_breakout(ui, c),
         }
     });
     if !open {

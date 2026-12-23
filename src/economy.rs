@@ -104,6 +104,19 @@ pub const BINGO_BLACKOUT_COINS: i64 = 25;
 /// Coins for a NEW personal best in Banana Match-3 (not every game).
 pub const MATCH3_NEW_BEST_COINS: i64 = 8;
 
+// --- v22: Banana Minesweeper + Banana Breakout payout constants ---
+// Same policy again: pure modules stay wallet-free; these are the numbers
+// the hub layer pays and the balance tests check.
+
+/// Coins for clearing a Banana Minesweeper field (win the game).
+pub const MINES_WIN_COINS: i64 = 15;
+/// Extra coins for a Minesweeper win in the fewest moves yet (not every win).
+pub const MINES_NEW_BEST_COINS: i64 = 8;
+/// Coins for clearing a Banana Breakout wall (win the run).
+pub const BREAKOUT_WIN_COINS: i64 = 20;
+/// Extra coins for a Breakout run that beats your best score (not every run).
+pub const BREAKOUT_NEW_BEST_COINS: i64 = 10;
+
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -345,5 +358,19 @@ mod tests {
         let full_card =
             (crate::bingo::MAX_LINES as i64) * BINGO_LINE_COINS + BINGO_BLACKOUT_COINS;
         assert!(full_card <= DAILY_BOARD_CAP);
+    }
+
+    #[test]
+    fn v22_mines_and_breakout_payouts_are_modest() {
+        // Wins are the main prize; new-best bonuses are a smaller kicker.
+        // Both stay well under a full challenge day.
+        const DAILY_BOARD_CAP: i64 = 150;
+        assert!(MINES_WIN_COINS > 0 && MINES_WIN_COINS <= 20);
+        assert!(MINES_NEW_BEST_COINS > 0 && MINES_NEW_BEST_COINS <= MINES_WIN_COINS);
+        assert!(BREAKOUT_WIN_COINS > 0 && BREAKOUT_WIN_COINS <= 25);
+        assert!(BREAKOUT_NEW_BEST_COINS > 0 && BREAKOUT_NEW_BEST_COINS <= BREAKOUT_WIN_COINS);
+        // Even a perfect mines win + best bonus stays under the cap.
+        assert!(MINES_WIN_COINS + MINES_NEW_BEST_COINS <= DAILY_BOARD_CAP);
+        assert!(BREAKOUT_WIN_COINS + BREAKOUT_NEW_BEST_COINS <= DAILY_BOARD_CAP);
     }
 }

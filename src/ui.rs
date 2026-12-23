@@ -75,6 +75,10 @@ impl eframe::App for BananaCalc {
                 ctx.request_repaint(); // keep the timer smooth mid-run
             }
         }
+        // v22: Banana Breakout physics while its hub tab is open.
+        if crate::v22hub::breakout_tick(self, dt) {
+            ctx.request_repaint();
+        }
         if let Some(rain) = self.rain.as_mut() {
             rain.step(dt);
             if rain.done() {
@@ -534,6 +538,81 @@ impl eframe::App for BananaCalc {
                                     }
                                 }
                                 if !played {
+                                    break;
+                                }
+                            }
+                        }
+                        // v22: Banana Minesweeper mid-game (hub, Mines tab).
+                        Some("mines") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v22hub::MINES_TAB;
+                            self.mines.games = 6;
+                            self.mines.wins = 2;
+                            self.mines.best_moves = Some(21);
+                            self.mines.new_game(20261223);
+                            // Open a realistic patch of the field (safe cells
+                            // only, so the run stays in play).
+                            let mut opened = 0;
+                            for i in 0..crate::mines::W * crate::mines::H {
+                                if opened >= 13 {
+                                    break;
+                                }
+                                if !self.mines.cells[i].revealed
+                                    && !self.mines.cells[i].mine
+                                    && !self.mines.cells[i].flagged
+                                {
+                                    if let Some(res) = self.mines.reveal(i) {
+                                        opened += res.flooded;
+                                    }
+                                }
+                            }
+                            // Plant two suspicion flags on hidden squares.
+                            let mut flagged = 0;
+                            for i in (0..crate::mines::W * crate::mines::H).rev() {
+                                if flagged >= 2 {
+                                    break;
+                                }
+                                if !self.mines.cells[i].revealed
+                                    && !self.mines.cells[i].flagged
+                                {
+                                    let _ = self.mines.toggle_flag(i);
+                                    flagged += 1;
+                                }
+                            }
+                        }
+                        // v22: Banana Breakout mid-run (hub, Breakout tab).
+                        Some("breakout") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v22hub::BREAKOUT_TAB;
+                            self.breakout.best = 640;
+                            self.breakout.games = 3;
+                            self.breakout.wins = 1;
+                            self.breakout.new_game(20261223);
+                            // Launch and keep the paddle under the ball so the
+                            // run stays alive while it chews through bricks.
+                            // If the ball drops, relaunch; stop once enough
+                            // bricks are gone and the ball is mid-flight.
+                            self.breakout.launch();
+                            let start_left = self.breakout.bricks_left();
+                            for _ in 0..600 {
+                                if self.breakout.state
+                                    == crate::breakout::State::Ready
+                                {
+                                    self.breakout.launch();
+                                }
+                                if self.breakout.state
+                                    != crate::breakout::State::Playing
+                                {
+                                    break;
+                                }
+                                self.breakout
+                                    .set_paddle(self.breakout.ball_x);
+                                self.breakout.tick(0.016);
+                                let cleared =
+                                    start_left - self.breakout.bricks_left();
+                                if cleared >= 6
+                                    && self.breakout.ball_y < 120.0
+                                {
                                     break;
                                 }
                             }

@@ -107,6 +107,10 @@ pub struct BananaCalc {
     pub bingo: crate::bingo::Bingo,
     /// v21: Banana Match-3 state (hub tab 29).
     pub match3: crate::match3::Match3,
+    /// v22: Banana Minesweeper state (hub tab 30).
+    pub mines: crate::mines::Mines,
+    /// v22: Banana Breakout state (hub tab 31).
+    pub breakout: crate::breakout::Breakout,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -379,6 +383,8 @@ impl Default for BananaCalc {
             blitz: crate::blitz::Blitz::default(),
             bingo: crate::bingo::Bingo::default(),
             match3: crate::match3::Match3::default(),
+            mines: crate::mines::Mines::default(),
+            breakout: crate::breakout::Breakout::default(),
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
@@ -1279,6 +1285,12 @@ pub struct SaveFile {
     /// v21: Banana Match-3 state; old saves default to a fresh board.
     #[serde(default)]
     pub match3: crate::match3::Match3,
+    /// v22: Banana Minesweeper state; old saves default to a fresh field.
+    #[serde(default)]
+    pub mines: crate::mines::Mines,
+    /// v22: Banana Breakout state; old saves default to a fresh run.
+    #[serde(default)]
+    pub breakout: crate::breakout::Breakout,
 }
 
 pub fn save_dir() -> Option<std::path::PathBuf> {
@@ -1378,6 +1390,8 @@ impl BananaCalc {
         self.blitz = sf.blitz;
         self.bingo = sf.bingo;
         self.match3 = sf.match3;
+        self.mines = sf.mines;
+        self.breakout = sf.breakout;
         // v12: credit tycoon offline income (half rate, 8h cap), then
         // re-stamp last_seen for the next session.
         let now = std::time::SystemTime::now()
@@ -1460,6 +1474,8 @@ impl BananaCalc {
             blitz: self.blitz.clone(),
             bingo: self.bingo.clone(),
             match3: self.match3.clone(),
+            mines: self.mines.clone(),
+            breakout: self.breakout.clone(),
         };
         if let Ok(txt) = serde_json::to_string(&sf) {
             // v11: rotate backups + atomic write (falls back to plain write

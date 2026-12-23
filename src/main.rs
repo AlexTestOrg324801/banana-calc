@@ -93,6 +93,7 @@ mod match3;
 mod mines;
 mod breakout;
 mod v21hub;
+mod v22hub;
 
 #[cfg(test)]
 mod app_tests;
