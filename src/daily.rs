@@ -365,6 +365,7 @@ pub fn daily_window(ctx: &egui::Context, c: &mut BananaCalc) {
                                 c.daily.streak,
                             );
                             c.wallet.earn(coins);
+                            c.pet.care_boost(); // v24: solving keeps Peely happy
                             c.coin_msg = Some(format!("+{coins} coins for the daily!"));
                             c.achievements.toasts.push(crate::achv::Toast {
                                 title: "Daily Banana solved",

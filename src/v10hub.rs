@@ -6,7 +6,7 @@ use crate::app::BananaCalc;
 use eframe::egui::{self, Color32, FontId, RichText};
 
 /// Tab labels (index-aligned with the tab fns below).
-const TABS: [&str; 34] = [
+pub const TABS: [&str; 37] = [
     "\u{1f0cf} 2048",
     "\u{23ea} Time",
     "\u{1f3a8} Forge",
@@ -41,6 +41,9 @@ const TABS: [&str; 34] = [
     "\u{1f9f1} Breakout",
     "\u{1f579} Pinball",
     "\u{1f40d} Snake",
+    "\u{1f0cf} Peel-jack",
+    "\u{1f5bc}\u{fe0f} Gallery",
+    "\u{1f412} Den",
 ];
 
 const BANANA: Color32 = Color32::from_rgb(255, 214, 10);
@@ -68,23 +71,38 @@ pub fn v10hub_window(ctx: &egui::Context, c: &mut BananaCalc) {
         .default_pos(egui::pos2(8.0, 60.0));
     win.show(ctx, |ui| {
         ui.set_width(324.0);
-        // Tab bar (wraps so all nine tabs stay reachable in the narrow window).
-        ui.horizontal_wrapped(|ui| {
-            for i in 0..TABS.len() {
-                let selected = c.v10hub_tab == i;
-                let btn = egui::Button::new(
-                    RichText::new(TABS[i])
-                        .size(11.0)
-                        .strong()
-                        .color(if selected { Color32::BLACK } else { CREAM }),
-                )
-                .fill(if selected { BANANA } else { Color32::from_rgb(60, 48, 22) })
-                .corner_radius(7.0);
-                if ui.add(btn).clicked() {
-                    c.v10hub_tab = i;
+        if c.palette_open {
+            // v24: the command palette replaces the tab bar while it's open.
+            crate::palette::palette_panel(ui, c);
+        } else {
+            // Tab bar (wraps so all tabs stay reachable in the narrow window).
+            ui.horizontal_wrapped(|ui| {
+                for i in 0..TABS.len() {
+                    let selected = c.v10hub_tab == i;
+                    let btn = egui::Button::new(
+                        RichText::new(TABS[i])
+                            .size(11.0)
+                            .strong()
+                            .color(if selected { Color32::BLACK } else { CREAM }),
+                    )
+                    .fill(if selected { BANANA } else { Color32::from_rgb(60, 48, 22) })
+                    .corner_radius(7.0);
+                    if ui.add(btn).clicked() {
+                        c.v10hub_tab = i;
+                    }
                 }
-            }
-        });
+                // v24: command palette search button (Ctrl+K also opens it).
+                let search = egui::Button::new(
+                    RichText::new("\u{1f50d}").size(11.0).strong().color(CREAM),
+                )
+                .fill(Color32::from_rgb(60, 48, 22))
+                .corner_radius(7.0);
+                if ui.add(search).clicked() {
+                    c.palette_open = true;
+                    c.palette_query.clear();
+                }
+            });
+        }
         ui.add_space(8.0);
         ui.separator();
         ui.add_space(6.0);
@@ -122,7 +140,10 @@ pub fn v10hub_window(ctx: &egui::Context, c: &mut BananaCalc) {
             30 => crate::v22hub::tab_mines(ui, c),
             31 => crate::v22hub::tab_breakout(ui, c),
             32 => crate::v23hub::tab_pinball(ui, c),
-            _ => crate::v23hub::tab_snake(ui, c),
+            33 => crate::v23hub::tab_snake(ui, c),
+            34 => crate::v24hub::tab_peeljack(ui, c),
+            35 => crate::v24hub::tab_gallery(ui, c),
+            _ => crate::v24hub::tab_den(ui, c),
         }
     });
     if !open {

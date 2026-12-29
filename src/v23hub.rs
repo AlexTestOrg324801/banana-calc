@@ -82,6 +82,7 @@ pub fn pinball_payout(c: &mut BananaCalc) {
         c.pinball.new_best = false;
     }
     c.wallet.earn(coins);
+    c.pet.care_boost(); // v24: playing with Peely keeps him happy
     let mut msg = format!("+{} coins — pinball game finished ({} pts)", coins, c.pinball.score);
     if jackpots > 0 {
         msg = format!(
@@ -117,6 +118,8 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
     let ball_x = c.pinball.ball_x;
     let ball_y = c.pinball.ball_y;
     let ((ll1, ll2), (ll3, ll4)) = (c.pinball.flipper_seg(true), c.pinball.flipper_seg(false));
+    // v24: the table wears the equipped skin's palette.
+    let sk = crate::skins::skin(c.skin_idx);
 
     // Keyboard: arrows/A-D hold the flippers, Space launches.
     let ctx = ui.ctx();
@@ -177,11 +180,11 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
     let (rect, resp) =
         ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::click());
     let painter = ui.painter();
-    painter.rect_filled(rect, 8.0, TABLE_BG);
+    painter.rect_filled(rect, 8.0, sk.bg);
     painter.rect_stroke(
         rect,
         8.0,
-        egui::Stroke::new(2.0, TABLE_WALL),
+        egui::Stroke::new(2.0, sk.wall),
         egui::StrokeKind::Middle,
     );
     let tp = |x: f32, y: f32| -> egui::Pos2 {
@@ -192,15 +195,15 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
     for i in 0..3 {
         let (lx, ly) = pinball::LANES[i];
         let col = if lanes[i] {
-            BANANA
+            sk.lane_on
         } else {
-            Color32::from_rgb(70, 62, 100)
+            sk.lane_off
         };
         painter.circle(
             tp(lx, ly),
             pinball::LANE_RADIUS * scale,
             col,
-            egui::Stroke::new(1.5, TABLE_WALL),
+            egui::Stroke::new(1.5, sk.wall),
         );
     }
     // Bumpers.
@@ -208,30 +211,27 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
         painter.circle_filled(
             tp(bx, by),
             pinball::BUMPER_R * scale,
-            Color32::from_rgb(255, 170, 60),
+            sk.bumper,
         );
         painter.circle(
             tp(bx, by),
             pinball::BUMPER_R * scale,
-            Color32::from_rgb(120, 70, 20),
-            egui::Stroke::new(1.5, Color32::from_rgb(120, 70, 20)),
+            sk.wall,
+            egui::Stroke::new(1.5, sk.wall),
         );
-        painter.circle_filled(tp(bx, by), 3.0 * scale, CREAM);
+        painter.circle_filled(tp(bx, by), 3.0 * scale, sk.bumper_core);
     }
     // Slingshots.
-    let sling_stroke = egui::Stroke::new(3.0 * scale.max(1.0), Color32::from_rgb(140, 120, 200));
+    let sling_stroke = egui::Stroke::new(3.0 * scale.max(1.0), sk.sling);
     for &(x1, y1, x2, y2) in pinball::SLINGS.iter() {
         painter.line_segment([tp(x1, y1), tp(x2, y2)], sling_stroke);
     }
     // Flippers (rounded caps: thick segment + end circles).
-    let flip_stroke = egui::Stroke::new(
-        pinball::FLIP_R * 2.0 * scale,
-        Color32::from_rgb(255, 214, 10),
-    );
+    let flip_stroke = egui::Stroke::new(pinball::FLIP_R * 2.0 * scale, sk.flipper);
     for ((x1, y1), (x2, y2)) in [(ll1, ll2), (ll3, ll4)] {
         painter.line_segment([tp(x1, y1), tp(x2, y2)], flip_stroke);
-        painter.circle_filled(tp(x1, y1), pinball::FLIP_R * scale, BANANA);
-        painter.circle_filled(tp(x2, y2), pinball::FLIP_R * scale, BANANA);
+        painter.circle_filled(tp(x1, y1), pinball::FLIP_R * scale, sk.flipper);
+        painter.circle_filled(tp(x2, y2), pinball::FLIP_R * scale, sk.flipper);
     }
     // Plunger (only while a ball waits).
     if state == PState::Ready {
@@ -239,14 +239,14 @@ pub fn tab_pinball(ui: &mut egui::Ui, c: &mut BananaCalc) {
             tp(pinball::PLUNGER_X - 4.0, pinball::PLUNGER_Y + 4.0),
             egui::vec2(8.0 * scale, 6.0 * scale),
         );
-        painter.rect_filled(p, 2.0, Color32::from_rgb(140, 120, 200));
+        painter.rect_filled(p, 2.0, sk.sling);
     }
     // Ball.
     painter.circle(
         tp(ball_x, ball_y),
         pinball::BALL_R * scale,
-        Color32::from_rgb(255, 236, 130),
-        egui::Stroke::new(1.0, Color32::from_rgb(200, 170, 20)),
+        sk.ball,
+        egui::Stroke::new(1.0, sk.wall),
     );
 
     // State banner over the table.
@@ -396,6 +396,7 @@ pub fn snake_payout(c: &mut BananaCalc) {
         c.snake.new_best = false;
     }
     c.wallet.earn(coins);
+    c.pet.care_boost(); // v24: playing with Peely keeps him happy
     c.coin_msg = Some(if new_best {
         format!(
             "+{} coins — new-best snake run ({} bananas)!",

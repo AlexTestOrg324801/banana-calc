@@ -118,6 +118,16 @@ pub struct BananaCalc {
     pub snake_hub: bool,
     /// v23: demo-capture freeze for the pinball pose (runtime-only).
     pub demo_pinball_frozen: bool,
+    /// v24: Peel-jack state (hub tab 34).
+    pub blackjack: crate::blackjack::Blackjack,
+    /// v24: equipped pinball table skin (index into skins::SKINS).
+    pub skin_idx: usize,
+    /// v24: owned pinball skins (parallel to skins::SKINS; weather unlocks
+    /// and purchases persist here).
+    pub skin_owned: Vec<bool>,
+    /// v24: command palette open state + query (runtime only).
+    pub palette_open: bool,
+    pub palette_query: String,
     /// v19: when a mismatched pair should hide again (runtime only).
     pub match_hide_at: Option<std::time::Instant>,
     pub sound: SoundPlayer,
@@ -398,6 +408,15 @@ impl Default for BananaCalc {
             pinball: crate::pinball::Pinball::default(),
             snake_hub: false,
             demo_pinball_frozen: false,
+            blackjack: crate::blackjack::Blackjack::default(),
+            skin_idx: 0,
+            skin_owned: {
+                let mut v = vec![false; crate::skins::SKINS.len()];
+                v[0] = true; // the classic table is always owned
+                v
+            },
+            palette_open: false,
+            palette_query: String::new(),
             match_hide_at: None,
             sound: SoundPlayer::new(),
             quotes: Vec::new(),
@@ -908,9 +927,33 @@ impl BananaCalc {
     }
 
     pub fn handle_keys(&mut self, ctx: &egui::Context) {
-        if self.chat_focused || self.daily_focused {
+        // v24: Ctrl/Cmd+K toggles the hub command palette. Handled first so it
+        // works even while the palette search box has focus (so it can close).
+        let mut palette_toggle = false;
+        ctx.input(|i| {
+            for ev in &i.events {
+                if let egui::Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } = ev
+                {
+                    if modifiers.command && *key == egui::Key::K {
+                        palette_toggle = true;
+                    }
+                }
+            }
+        });
+        if palette_toggle {
+            self.show_v10hub = true;
+            self.palette_open = !self.palette_open;
+            self.palette_query.clear();
+        }
+        if self.chat_focused || self.daily_focused || self.palette_open {
             // v6: typing to Peely must not feed the calculator.
             // v9: same for the Daily Puzzle answer box.
+            // v24: same while the command palette is open.
             return;
         }
         // v7: any keypress during a UFO abduction adds zap energy, and the
@@ -1330,6 +1373,15 @@ pub struct SaveFile {
     /// v23: Banana Pinball state; old saves default to a fresh table.
     #[serde(default)]
     pub pinball: crate::pinball::Pinball,
+    /// v24: Peel-jack state; old saves default to a fresh shoe.
+    #[serde(default)]
+    pub blackjack: crate::blackjack::Blackjack,
+    /// v24: equipped pinball table skin.
+    #[serde(default)]
+    pub skin_idx: usize,
+    /// v24: owned pinball table skins.
+    #[serde(default)]
+    pub skin_owned: Vec<bool>,
 }
 
 pub fn save_dir() -> Option<std::path::PathBuf> {
@@ -1444,6 +1496,16 @@ impl BananaCalc {
         self.mines = sf.mines;
         self.breakout = sf.breakout;
         self.pinball = sf.pinball;
+        self.blackjack = sf.blackjack;
+        // v24: skin guards — keep the owned vector in sync with SKINS, the
+        // classic skin is always owned, and only an owned skin may be
+        // equipped (locked weather skins fall back to classic).
+        self.skin_owned.resize(crate::skins::SKINS.len(), false);
+        self.skin_owned[0] = true;
+        self.skin_idx = sf.skin_idx.min(crate::skins::SKINS.len() - 1);
+        if !self.skin_owned[self.skin_idx] && self.skin_idx != 0 {
+            self.skin_idx = 0;
+        }
         // v12: credit tycoon offline income (half rate, 8h cap), then
         // re-stamp last_seen for the next session.
         let now = std::time::SystemTime::now()
@@ -1530,6 +1592,9 @@ impl BananaCalc {
             mines: self.mines.clone(),
             breakout: self.breakout.clone(),
             pinball: self.pinball.clone(),
+            blackjack: self.blackjack.clone(),
+            skin_idx: self.skin_idx,
+            skin_owned: self.skin_owned.clone(),
         };
         if let Ok(txt) = serde_json::to_string(&sf) {
             // v11: rotate backups + atomic write (falls back to plain write

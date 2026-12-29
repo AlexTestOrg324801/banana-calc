@@ -180,6 +180,91 @@ impl Pet {
         self.state.happiness = (self.state.happiness + 0.06).clamp(0.0, 1.0);
         self.say("hehe, that tickles!", now);
     }
+
+    /// v24: care from play — finishing games feeds Peely's growth.
+    pub fn care_boost(&mut self) {
+        self.state.happiness = (self.state.happiness + 0.05).clamp(0.0, 1.0);
+        self.state.ripeness = (self.state.ripeness + 0.01).clamp(0.0, 1.0);
+        self.state.last_seen_ms = now_ms();
+    }
+
+    /// v24: evolution stage from ripeness (display only — 0..=3).
+    pub fn stage(&self) -> usize {
+        stage_of(self.state.ripeness)
+    }
+
+    /// v24: perform trick `idx` if ripe enough. Returns the trick name.
+    pub fn trick(&mut self, idx: usize, now: std::time::Instant) -> Option<&'static str> {
+        let (name, need) = *TRICKS.get(idx)?;
+        if self.state.ripeness < need {
+            return None;
+        }
+        self.state.happiness = (self.state.happiness + 0.04).clamp(0.0, 1.0);
+        self.say(name, now);
+        Some(name)
+    }
+}
+
+/// v24: evolution stages, in ripeness order.
+pub const STAGE_NAMES: [&str; 4] = ["Baby Peely", "Peely", "Cool Peely", "Golden Peely"];
+
+/// v24: tricks and the ripeness each one needs.
+pub const TRICKS: [(&str, f32); 3] = [
+    ("watch me juggle! \u{1f34c}\u{1f34c}\u{1f34c}", 0.25),
+    ("backflip! \u{1f938}", 0.5),
+    ("\u{1f3b5}Encore! \u{1f34c}\u{1f3b6}", 0.75),
+];
+
+pub fn stage_of(ripeness: f32) -> usize {
+    if ripeness < 0.25 {
+        0
+    } else if ripeness < 0.5 {
+        1
+    } else if ripeness < 0.75 {
+        2
+    } else {
+        3
+    }
+}
+
+#[cfg(test)]
+mod v24_tests {
+    use super::*;
+
+    #[test]
+    fn stages_split_at_quarters() {
+        assert_eq!(stage_of(0.0), 0);
+        assert_eq!(stage_of(0.24), 0);
+        assert_eq!(stage_of(0.25), 1);
+        assert_eq!(stage_of(0.5), 2);
+        assert_eq!(stage_of(0.75), 3);
+        assert_eq!(stage_of(1.0), 3);
+        assert_eq!(STAGE_NAMES.len(), 4);
+    }
+
+    #[test]
+    fn care_boost_grows_and_clamps() {
+        let mut p = Pet::default();
+        p.state.ripeness = 0.99;
+        p.state.happiness = 0.99;
+        p.care_boost();
+        assert!((p.state.ripeness - 1.0).abs() < 1e-6);
+        assert!((p.state.happiness - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn tricks_need_ripeness() {
+        let now = std::time::Instant::now();
+        let mut p = Pet::default();
+        p.state.ripeness = 0.1;
+        assert!(p.trick(0, now).is_none());
+        p.state.ripeness = 0.3;
+        assert!(p.trick(0, now).is_some());
+        assert!(p.trick(1, now).is_none());
+        p.state.ripeness = 0.8;
+        assert!(p.trick(2, now).is_some());
+        assert!(p.trick(9, now).is_none()); // out of range
+    }
 }
 
 /// Draw the pet: a ripeness-tinted banana with a mood face, in `rect`.

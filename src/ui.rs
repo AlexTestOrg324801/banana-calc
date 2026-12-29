@@ -53,6 +53,26 @@ impl eframe::App for BananaCalc {
         // v4: pet idle animation + toast expiry tick every frame.
         self.pet.tick(dt, now);
         self.achievements.prune_toasts(now);
+        // v24: live weather unlocks free pinball table skins (fires once).
+        {
+            let code = self.weather.as_ref().map(|w| w.code);
+            if let Some(code) = code {
+                if let Some(idx) = crate::skins::check_weather_unlocks(&mut self.skin_owned, code) {
+                    let sk = crate::skins::skin(idx);
+                    self.achievements.toasts.push(crate::achv::Toast {
+                        title: "Weather skin unlocked!",
+                        desc: "A free table skin — equip it in the Table Gallery.",
+                        icon: sk.icon,
+                        start: now,
+                    });
+                    self.coin_msg = Some(format!("Unlocked {} {}!", sk.icon, sk.name));
+                    if !self.sound.muted {
+                        crate::orchestra::play_melody(&[523.0, 659.0, 784.0], 80);
+                    }
+                    self.maybe_save();
+                }
+            }
+        }
         // v18: Banana Stack slides while its hub tab is open and a run is live.
         if crate::v18hub::stack_tick(self, dt) {
             ctx.request_repaint();
@@ -684,6 +704,48 @@ impl eframe::App for BananaCalc {
                             self.snake.frozen = true;
                             self.snake_hub = false;
                             self.snake_just_died = false;
+                        }
+                        // v24: Peel-jack mid-hand (hub, Peel-jack tab).
+                        Some("blackjack") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v24hub::PEELJACK_TAB;
+                            self.wallet.coins = 250;
+                            self.blackjack.new_game(20261229);
+                            self.blackjack.bet = 10;
+                            // Pose a tidy mid-hand: 10\u{2660} 9\u{2665} vs a hidden-ish dealer.
+                            self.blackjack.player = vec![(10, 0), (9, 1)];
+                            self.blackjack.dealer = vec![(13, 2), (4, 3)];
+                            self.blackjack.pos = 4;
+                            self.blackjack.state = crate::blackjack::State::Player;
+                            self.blackjack.games = 6;
+                            self.blackjack.wins = 3;
+                            self.blackjack.blackjacks = 1;
+                            self.blackjack.streak = 2;
+                            self.blackjack.best_streak = 4;
+                        }
+                        // v24: Table Gallery with a bought skin (hub, Gallery tab).
+                        Some("gallery") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v24hub::GALLERY_TAB;
+                            self.wallet.coins = 100;
+                            self.skin_owned[1] = true;
+                            self.skin_idx = 1;
+                        }
+                        // v24: Peely's Den mid-visit (hub, Den tab).
+                        Some("den") => {
+                            self.show_v10hub = true;
+                            self.v10hub_tab = crate::v24hub::DEN_TAB;
+                            self.pet.state.happiness = 0.85;
+                            self.pet.state.hunger = 0.2;
+                            self.pet.state.ripeness = 0.55;
+                            self.pet
+                                .say("welcome to my den! \u{1f34c}", std::time::Instant::now());
+                        }
+                        // v24: command palette open (hub, search panel).
+                        Some("palette") => {
+                            self.show_v10hub = true;
+                            self.palette_open = true;
+                            self.palette_query = String::new();
                         }
                         // v19: high-contrast mode over the sci keypad.
                         Some("contrast") => {

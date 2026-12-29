@@ -135,6 +135,9 @@ pub const SNAKE_FOOD_CAP: i64 = 12;
 /// Extra coins for a snake run that beats your best score (not every run).
 pub const SNAKE_NEW_BEST_COINS: i64 = 8;
 
+/// v24: Peel-jack coins for a new personal-best win streak (once per best).
+pub const PEELJACK_STREAK_COINS: i64 = 8;
+
 /// What a shop item does when bought.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ItemEffect {
@@ -410,5 +413,16 @@ mod tests {
         assert!(pinball_worst <= DAILY_BOARD_CAP);
         assert!(snake_worst <= DAILY_BOARD_CAP);
         assert!(pinball_worst + snake_worst <= 2 * DAILY_BOARD_CAP);
+    }
+
+    #[test]
+    fn v24_peeljack_payouts_are_modest() {
+        // Peel-jack pays from the wallet bet, so the streak bonus is the only
+        // "free" coin; keep it modest and under the daily board cap.
+        const DAILY_BOARD_CAP: i64 = 150;
+        assert!(PEELJACK_STREAK_COINS > 0 && PEELJACK_STREAK_COINS <= 12);
+        assert!(PEELJACK_STREAK_COINS <= DAILY_BOARD_CAP);
+        // A blackjack on the max bet (25) pays 2.5x = 62, still under cap.
+        assert!(crate::blackjack::Settlement::Blackjack.payout(25) <= DAILY_BOARD_CAP);
     }
 }

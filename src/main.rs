@@ -96,6 +96,10 @@ mod pinball;
 mod v23hub;
 mod v21hub;
 mod v22hub;
+mod blackjack;
+mod skins;
+mod palette;
+mod v24hub;
 
 #[cfg(test)]
 mod app_tests;

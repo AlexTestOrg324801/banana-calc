@@ -258,6 +258,7 @@ pub fn mines_payout(c: &mut BananaCalc) {
         c.mines.new_best = false;
     }
     c.wallet.earn(coins);
+    c.pet.care_boost(); // v24: playing with Peely keeps him happy
     c.coin_msg = Some(if new_best {
         format!(
             "+{} coins \u{2014} field cleared in a new-best {} moves!",
@@ -334,6 +335,7 @@ pub fn breakout_payout(c: &mut BananaCalc) {
     }
     if coins > 0 {
         c.wallet.earn(coins);
+        c.pet.care_boost(); // v24: playing with Peely keeps him happy
         c.coin_msg = Some(if won && new_best {
             format!(
                 "+{} coins \u{2014} wall cleared with a new best ({} pts)!",
